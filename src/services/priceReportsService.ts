@@ -1,3 +1,5 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { getSessionToken } from "@/utils/sessionToken";
 import { API_CONFIG } from '@/config/api';
 
 const API_BASE = API_CONFIG.BASE_URL;
@@ -45,7 +47,7 @@ export interface PriceReportsStats {
 
 class PriceReportsService {
   private getAuthHeaders() {
-    const token = localStorage.getItem('auth_token');
+    const token = getSessionToken();
     return {
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json'
@@ -53,7 +55,7 @@ class PriceReportsService {
   }
 
   async getPendingReports(): Promise<{ reports: PriceReport[] }> {
-    const response = await fetch(`${API_BASE}/price-reports/admin/pending`, {
+    const response = await apiFetch(`${API_BASE}/price-reports/admin/pending`, {
       headers: this.getAuthHeaders()
     });
     
@@ -69,7 +71,7 @@ class PriceReportsService {
     if (status) params.append('status', status);
     params.append('limit', limit.toString());
     
-    const response = await fetch(`${API_BASE}/price-reports/admin/all?${params.toString()}`, {
+    const response = await apiFetch(`${API_BASE}/price-reports/admin/all?${params.toString()}`, {
       headers: this.getAuthHeaders()
     });
     
@@ -81,7 +83,7 @@ class PriceReportsService {
   }
 
   async approveReport(reportId: string, adminNotes?: string): Promise<{ message: string; pointsAwarded: number; priceUpdated: boolean }> {
-    const response = await fetch(`${API_BASE}/price-reports/admin/approve/${reportId}`, {
+    const response = await apiFetch(`${API_BASE}/price-reports/admin/approve/${reportId}`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
       body: JSON.stringify({ adminNotes })
@@ -96,7 +98,7 @@ class PriceReportsService {
   }
 
   async rejectReport(reportId: string, adminNotes?: string): Promise<{ message: string }> {
-    const response = await fetch(`${API_BASE}/price-reports/admin/reject/${reportId}`, {
+    const response = await apiFetch(`${API_BASE}/price-reports/admin/reject/${reportId}`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
       body: JSON.stringify({ adminNotes })

@@ -1,3 +1,4 @@
+import { logger } from "@/utils/logger";
 // import { useState } from "react";
 // import { useNavigate } from "react-router-dom";
 // import { useAuth } from "@/contexts/AuthContext";
@@ -199,9 +200,9 @@
 
 //   // Redirect if already logged in
 //   if (user) {
-//     console.log(user)
+//     logger.log(user)
 //     // Added debug logging to see what's happening
-//     console.log("User already logged in, userType:", user.userType);
+//     logger.log("User already logged in, userType:", user.userType);
 //     if (user.userType === "ADMIN") {
 //       navigate("/");
 //     } else if (user.userType === "EMPLOYEE") {
@@ -217,7 +218,7 @@
 //       await login(email, password, userType);
       
 //       // Added debug logging to see where we're redirecting
-//       console.log(`Login successful as ${userType}, redirecting...`);
+//       logger.log(`Login successful as ${userType}, redirecting...`);
       
 //       // Handle redirect based on user type
 //       if (userType === "ADMIN") {
@@ -231,7 +232,7 @@
 //         description: `Welcome back!`,
 //       });
 //     } catch (error) {
-//       console.error("Login error:", error);
+//       logger.error("Login error:", error);
 //       toast({
 //         title: "Login Failed",
 //         description: "Invalid credentials. Please try again.",
@@ -350,7 +351,7 @@ const Login = () => {
   // Use useEffect for redirection to prevent the component from rendering at all
   useEffect(() => {
     if (user && !loading) {
-      console.log("User already logged in:", user);
+      logger.log("User already logged in:", user);
       redirectUser(user.userType);
     }
   }, [user, loading, navigate]);
@@ -368,7 +369,7 @@ const Login = () => {
       // Backend auto-detects user type based on which table the user exists in
       await login(email, password, "ADMIN"); // This parameter is ignored by backend
       
-      console.log(`Login successful, redirecting...`);
+      logger.log(`Login successful, redirecting...`);
       
       toast({
         title: "Login Successful",
@@ -378,7 +379,7 @@ const Login = () => {
       // No need to navigate here - the useEffect will handle it
       // when the user state updates
     } catch (error) {
-      console.error("Login error:", error);
+      logger.error("Login error:", error);
       toast({
         title: "Login Failed",
         description: error instanceof NoCompanyAccessError

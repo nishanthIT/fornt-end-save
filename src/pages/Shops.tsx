@@ -1,3 +1,4 @@
+import { logger } from "@/utils/logger";
 
 
 
@@ -45,7 +46,7 @@ const Shops = () => {
       // Update the shops state to remove the deleted shop
       setShops((prevShops) => prevShops.filter((shop) => shop.id !== id));
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       toast.error("Failed to delete shop");
     }
   };

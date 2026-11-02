@@ -1,3 +1,5 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useState, useEffect } from "react";
 
 const useFetchShops = () => {
@@ -8,9 +10,9 @@ const useFetchShops = () => {
   useEffect(() => {
     const fetchShops = async () => {
       try {
-        const authToken = localStorage.getItem("auth_token");
+        const authToken = getSessionToken();
         // Correctly fetch only WHOLESALE shops for the admin dashboard
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/getAllshop?shopType=WHOLESALE`, {
+        const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/getAllshop?shopType=WHOLESALE`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",

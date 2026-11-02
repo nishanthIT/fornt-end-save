@@ -1,3 +1,6 @@
+import { apiFetch, fetchAdminPages } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +40,7 @@ const AdvertisementManagement: React.FC = () => {
   });
 
   const API_BASE = API_CONFIG.BASE_URL;
-  const token = localStorage.getItem('auth_token');
+  const token = getSessionToken();
 
   useEffect(() => {
     loadAdvertisements();
@@ -46,20 +49,9 @@ const AdvertisementManagement: React.FC = () => {
   const loadAdvertisements = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_BASE}/advertisements?all=true`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setAdvertisements(data.advertisements || []);
-      } else {
-        toast.error('Failed to load advertisements');
-      }
+      setAdvertisements(await fetchAdminPages<Advertisement>(`${API_BASE}/advertisements?all=true`, 'advertisements'));
     } catch (error) {
-      console.error('Error loading advertisements:', error);
+      logger.error('Error loading advertisements:', error);
       toast.error('Error loading advertisements');
     } finally {
       setLoading(false);
@@ -118,7 +110,7 @@ const AdvertisementManagement: React.FC = () => {
       
       const method = editingAd ? 'PUT' : 'POST';
 
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method,
         headers: {
           'Authorization': `Bearer ${token}`
@@ -136,7 +128,7 @@ const AdvertisementManagement: React.FC = () => {
         toast.error(error.error || 'Failed to save advertisement');
       }
     } catch (error) {
-      console.error('Error saving advertisement:', error);
+      logger.error('Error saving advertisement:', error);
       toast.error('Error saving advertisement');
     } finally {
       setCreating(false);
@@ -159,7 +151,7 @@ const AdvertisementManagement: React.FC = () => {
     if (!confirm('Are you sure you want to delete this advertisement?')) return;
 
     try {
-      const response = await fetch(`${API_BASE}/advertisements/${id}`, {
+      const response = await apiFetch(`${API_BASE}/advertisements/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -173,7 +165,7 @@ const AdvertisementManagement: React.FC = () => {
         toast.error('Failed to delete advertisement');
       }
     } catch (error) {
-      console.error('Error deleting advertisement:', error);
+      logger.error('Error deleting advertisement:', error);
       toast.error('Error deleting advertisement');
     }
   };
@@ -183,7 +175,7 @@ const AdvertisementManagement: React.FC = () => {
       const formDataToSend = new FormData();
       formDataToSend.append('isActive', String(!ad.isActive));
 
-      const response = await fetch(`${API_BASE}/advertisements/${ad.id}`, {
+      const response = await apiFetch(`${API_BASE}/advertisements/${ad.id}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -198,7 +190,7 @@ const AdvertisementManagement: React.FC = () => {
         toast.error('Failed to update advertisement');
       }
     } catch (error) {
-      console.error('Error updating advertisement:', error);
+      logger.error('Error updating advertisement:', error);
       toast.error('Error updating advertisement');
     }
   };
@@ -214,12 +206,12 @@ const AdvertisementManagement: React.FC = () => {
     try {
       // Update both advertisements' sort orders
       await Promise.all([
-        fetch(`${API_BASE}/advertisements/${ad.id}`, {
+        apiFetch(`${API_BASE}/advertisements/${ad.id}`, {
           method: 'PUT',
           headers: { 'Authorization': `Bearer ${token}` },
           body: (() => { const fd = new FormData(); fd.append('sortOrder', String(otherAd.sortOrder)); return fd; })()
         }),
-        fetch(`${API_BASE}/advertisements/${otherAd.id}`, {
+        apiFetch(`${API_BASE}/advertisements/${otherAd.id}`, {
           method: 'PUT',
           headers: { 'Authorization': `Bearer ${token}` },
           body: (() => { const fd = new FormData(); fd.append('sortOrder', String(ad.sortOrder)); return fd; })()
@@ -228,7 +220,7 @@ const AdvertisementManagement: React.FC = () => {
       
       loadAdvertisements();
     } catch (error) {
-      console.error('Error reordering:', error);
+      logger.error('Error reordering:', error);
       toast.error('Error reordering advertisements');
     }
   };

@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -63,7 +66,7 @@ const PriceCorrections: React.FC = () => {
   const [adminNotes, setAdminNotes] = useState('');
 
   const API_BASE = API_CONFIG.BASE_URL;
-  const token = localStorage.getItem('auth_token');
+  const token = getSessionToken();
 
   useEffect(() => {
     loadData();
@@ -82,7 +85,7 @@ const PriceCorrections: React.FC = () => {
 
   const loadPendingReports = async () => {
     try {
-      const response = await fetch(`${API_BASE}/price-reports/admin/pending`, {
+      const response = await apiFetch(`${API_BASE}/price-reports/admin/pending`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -94,28 +97,28 @@ const PriceCorrections: React.FC = () => {
         setPendingReports(Array.isArray(data) ? data : data.reports || []);
       }
     } catch (error) {
-      console.error('Error loading pending reports:', error);
+      logger.error('Error loading pending reports:', error);
       toast.error('Failed to load pending reports');
     }
   };
 
   const loadAllReports = async () => {
     try {
-      console.log('🔄 Loading all reports from:', `${API_BASE}/price-reports/admin/all?limit=50`);
+      logger.log('🔄 Loading all reports from:', `${API_BASE}/price-reports/admin/all?limit=50`);
       
       // Try the working admin/all endpoint first
-      const response = await fetch(`${API_BASE}/price-reports/admin/all?limit=50`, {
+      const response = await apiFetch(`${API_BASE}/price-reports/admin/all?limit=50`, {
         headers: { 
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
       
-      console.log('📡 Admin/all response status:', response.status);
+      logger.log('📡 Admin/all response status:', response.status);
       
       if (response.ok) {
         const data = await response.json();
-        console.log('📦 Admin/all response data:', data);
+        logger.log('📦 Admin/all response data:', data);
         
         const reports = data.reports || [];
         
@@ -127,19 +130,19 @@ const PriceCorrections: React.FC = () => {
           total: reports.length
         };
         
-        console.log('📊 Calculated stats:', statsData);
+        logger.log('📊 Calculated stats:', statsData);
         
         setAllReports(reports);
         setStats(statsData);
       } else {
-        console.error('❌ Admin/all endpoint failed:', response.status);
+        logger.error('❌ Admin/all endpoint failed:', response.status);
         const errorText = await response.text();
-        console.error('❌ Error response:', errorText);
+        logger.error('❌ Error response:', errorText);
         toast.error('Failed to load reports');
       }
       
     } catch (error) {
-      console.error('💥 Error loading all reports:', error);
+      logger.error('💥 Error loading all reports:', error);
       toast.error('Failed to load reports');
     }
   };
@@ -148,11 +151,11 @@ const PriceCorrections: React.FC = () => {
     setProcessingId(reportId);
     
     try {
-      console.log('🔄 Approving report:', reportId, 'with notes:', notes);
-      console.log('🔗 API URL:', `${API_BASE}/price-reports/admin/approve/${reportId}`);
-      console.log('🔑 Token:', token ? 'Present' : 'Missing');
+      logger.log('🔄 Approving report:', reportId, 'with notes:', notes);
+      logger.log('🔗 API URL:', `${API_BASE}/price-reports/admin/approve/${reportId}`);
+      logger.log('🔑 Token:', token ? 'Present' : 'Missing');
       
-      const response = await fetch(`${API_BASE}/price-reports/admin/approve/${reportId}`, {
+      const response = await apiFetch(`${API_BASE}/price-reports/admin/approve/${reportId}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -161,12 +164,12 @@ const PriceCorrections: React.FC = () => {
         body: JSON.stringify({ adminNotes: notes })
       });
       
-      console.log('📡 Response status:', response.status);
-      console.log('📡 Response OK:', response.ok);
+      logger.log('📡 Response status:', response.status);
+      logger.log('📡 Response OK:', response.ok);
       
       if (response.ok) {
         const result = await response.json();
-        console.log('✅ Success response:', result);
+        logger.log('✅ Success response:', result);
         const pointsAwarded = Number(result.pointsAwarded);
         toast.success(pointsAwarded > 0
           ? `Report approved! Price updated and ${pointsAwarded} ${pointsAwarded === 1 ? 'point' : 'points'} awarded to the reporter.`
@@ -181,11 +184,11 @@ const PriceCorrections: React.FC = () => {
         setAdminNotes('');
       } else {
         const error = await response.json();
-        console.error('❌ Error response:', error);
+        logger.error('❌ Error response:', error);
         toast.error(`Failed to approve report: ${error.error || 'Unknown error'}`);
       }
     } catch (error) {
-      console.error('💥 Network error approving report:', error);
+      logger.error('💥 Network error approving report:', error);
       toast.error('Network error. Please try again.');
     } finally {
       setProcessingId(null);
@@ -196,7 +199,7 @@ const PriceCorrections: React.FC = () => {
     setProcessingId(reportId);
     
     try {
-      const response = await fetch(`${API_BASE}/price-reports/admin/reject/${reportId}`, {
+      const response = await apiFetch(`${API_BASE}/price-reports/admin/reject/${reportId}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -221,7 +224,7 @@ const PriceCorrections: React.FC = () => {
       }
     } catch (error) {
       toast.error('Network error. Please try again.');
-      console.error('Error rejecting report:', error);
+      logger.error('Error rejecting report:', error);
     } finally {
       setProcessingId(null);
     }
@@ -373,7 +376,7 @@ const PriceCorrections: React.FC = () => {
                   <div className="flex gap-2">
                     <Button 
                       onClick={() => {
-                        console.log('Approving report:', report.id);
+                        logger.log('Approving report:', report.id);
                         approveReport(report.id, adminNotes || 'Report approved - price looks correct');
                       }}
                       className="flex-1"
@@ -423,7 +426,7 @@ const PriceCorrections: React.FC = () => {
                     <Button 
                       variant="destructive"
                       onClick={() => {
-                        console.log('Rejecting report:', report.id);
+                        logger.log('Rejecting report:', report.id);
                         rejectReport(report.id, adminNotes || 'Report rejected - price appears incorrect');
                       }}
                       className="flex-1"

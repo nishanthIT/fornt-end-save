@@ -1,3 +1,4 @@
+import { logger } from "@/utils/logger";
 import { Scanner } from "@yudiel/react-qr-scanner";
 import { useEffect, useState, useCallback, useRef } from "react";
 
@@ -55,7 +56,7 @@ export const OptimizedScanner = ({
         }
       }
     } catch (error) {
-      console.warn("Could not release cameras:", error);
+      logger.warn("Could not release cameras:", error);
     }
   }, []);
 
@@ -149,7 +150,7 @@ export const OptimizedScanner = ({
   }, [releaseAllCameras]);
 
   const handleCameraError = (error: unknown) => {
-    console.error("Camera error:", error);
+    logger.error("Camera error:", error);
     setHasPermission(false);
     if (error instanceof Error) {
       setCameraError(error.message);
@@ -160,11 +161,11 @@ export const OptimizedScanner = ({
 
   // Retry mechanism for Android camera issues
   const handleScannerError = useCallback((error: unknown) => {
-    console.error("Scanner error:", error);
+    logger.error("Scanner error:", error);
     
     if (isAndroid() && retryCountRef.current < maxRetries) {
       retryCountRef.current++;
-      console.log(`Retrying camera... attempt ${retryCountRef.current}/${maxRetries}`);
+      logger.log(`Retrying camera... attempt ${retryCountRef.current}/${maxRetries}`);
       
       // Reset and retry
       setIsReady(false);

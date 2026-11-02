@@ -1,3 +1,4 @@
+import { logger } from "@/utils/logger";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Send, Phone, Video, MoreVertical, Search, Plus, Users, User } from "lucide-react";
@@ -154,7 +155,7 @@ const Chat = () => {
       const chatsData = await chatService.getUserChats();
       setChats(chatsData);
     } catch (error) {
-      console.error('Error loading chats:', error);
+      logger.error('Error loading chats:', error);
       toast({
         title: "Error",
         description: "Failed to load chats. Please try again.",
@@ -171,7 +172,7 @@ const Chat = () => {
       setSelectedChat(chat);
       loadMessages(chatId);
     } catch (error) {
-      console.error('Error loading chat details:', error);
+      logger.error('Error loading chat details:', error);
       toast({
         title: "Error",
         description: "Failed to load chat details.",
@@ -186,7 +187,7 @@ const Chat = () => {
       const messagesData = await chatService.getChatMessages(chatId);
       setMessages(messagesData);
     } catch (error) {
-      console.error('Error loading messages:', error);
+      logger.error('Error loading messages:', error);
       toast({
         title: "Error",
         description: "Failed to load messages.",
@@ -216,7 +217,7 @@ const Chat = () => {
           : chat
       ));
     } catch (error) {
-      console.error('Error sending message:', error);
+      logger.error('Error sending message:', error);
       toast({
         title: "Error",
         description: "Failed to send message. Please try again.",
@@ -249,7 +250,7 @@ const Chat = () => {
         description: "Chat created successfully!",
       });
     } catch (error) {
-      console.error('Error creating chat:', error);
+      logger.error('Error creating chat:', error);
       toast({
         title: "Error",
         description: "Failed to create chat. Please try again.",

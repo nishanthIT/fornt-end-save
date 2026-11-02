@@ -1,3 +1,4 @@
+import { logger } from "@/utils/logger";
 // import { Card } from "@/components/ui/card";
 // import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 // import { Users, Package, Store } from "lucide-react";
@@ -106,7 +107,7 @@ const Dashboard = () => {
           });
         }
       } catch (error) {
-        console.error('Error fetching dashboard data:', error);
+        logger.error('Error fetching dashboard data:', error);
       } finally {
         setLoading(false);
       }

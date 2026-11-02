@@ -1,3 +1,5 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useEffect, useState } from 'react';
 import { getAdminUrl } from '@/config/api';
 import { Button } from '@/components/ui/button';
@@ -9,8 +11,8 @@ type Owner = { id: number; name: string; email: string; subscriptionStatus: stri
 type Supermarket = { id: string; name: string; address: string; createdAt: string; employeeCount: number; owners: Owner[] };
 type Details = Supermarket & { statistics: Record<string, number>; employeeMemberships: { id: string; status: string; employee: { name: string; email: string } }[] };
 async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const token = localStorage.getItem('auth_token');
-  const res = await fetch(getAdminUrl(`/admin${path}`), { headers: token ? { Authorization: `Bearer ${token}` } : {}, credentials: 'include', signal });
+  const token = getSessionToken();
+  const res = await apiFetch(getAdminUrl(`/admin${path}`), { headers: token ? { Authorization: `Bearer ${token}` } : {}, credentials: 'include', signal });
   if (!res.ok) throw new Error('Unable to load customer supermarkets. Check your access and try again.');
   return res.json();
 }

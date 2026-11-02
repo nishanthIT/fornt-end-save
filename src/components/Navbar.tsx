@@ -105,7 +105,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Grid, Box, Users, Store, Menu, UserCircle, LogOut, AlertTriangle, Image, Newspaper, MonitorPlay, ListTree } from "lucide-react";
+import { Grid, Box, Users, Store, Menu, UserCircle, LogOut, AlertTriangle, Image, Newspaper, MonitorPlay, ListTree, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 export const Navbar = () => {
@@ -126,6 +126,7 @@ export const Navbar = () => {
     can("staff.manage") && { icon: UserCircle, label: "Company Staff", path: "/employees" },
     can("list_items.manage") && { icon: ListTree, label: "Items in User List", path: "/items-in-user-list" },
     can("price_reports.review") && { icon: AlertTriangle, label: "Price Corrections", path: "/price-corrections" },
+    isAdmin && { icon: ShieldCheck, label: "Security Center", path: "/security" },
     isAdmin && { icon: AlertTriangle, label: "Reported Chats", path: "/moderation" },
     isAdmin && { icon: Image, label: "Promotions", path: "/promotions" },
     isAdmin && { icon: MonitorPlay, label: "Advertisements", path: "/advertisements" },

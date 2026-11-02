@@ -1,3 +1,5 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +47,7 @@ export const PriceTierDialog = ({
   const [saving, setSaving] = useState(false);
 
   const authHeaders = () => {
-    const authToken = localStorage.getItem("auth_token");
+    const authToken = getSessionToken();
     return {
       "Content-Type": "application/json",
       ...(authToken && { Authorization: `Bearer ${authToken}` }),
@@ -55,7 +57,7 @@ export const PriceTierDialog = ({
   const loadTiers = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE}/shop/${shopId}/product/${productId}/price-tiers`,
         { headers: authHeaders(), credentials: "include" }
       );
@@ -107,7 +109,7 @@ export const PriceTierDialog = ({
 
     setSaving(true);
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE}/shop/${shopId}/product/${productId}/price-tiers`,
         {
           method: "PUT",

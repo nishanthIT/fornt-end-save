@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -100,8 +103,8 @@ export const MultiPromotionDialog = ({
   const fetchPromotions = async () => {
     setIsLoading(true);
     try {
-      const authToken = localStorage.getItem("auth_token");
-      const response = await fetch(
+      const authToken = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/product-promotions/${shopId}/${productId}`,
         {
           headers: {
@@ -119,7 +122,7 @@ export const MultiPromotionDialog = ({
         }
       }
     } catch (error) {
-      console.error("Error fetching promotions:", error);
+      logger.error("Error fetching promotions:", error);
     } finally {
       setIsLoading(false);
     }
@@ -183,8 +186,8 @@ export const MultiPromotionDialog = ({
 
     setIsSubmitting(true);
     try {
-      const authToken = localStorage.getItem("auth_token");
-      const response = await fetch(
+      const authToken = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/product-promotions/${shopId}/${productId}`,
         {
           method: "POST",
@@ -215,7 +218,7 @@ export const MultiPromotionDialog = ({
         toast.error(data.error || "Failed to add promotions");
       }
     } catch (error) {
-      console.error("Error adding promotions:", error);
+      logger.error("Error adding promotions:", error);
       toast.error("Failed to add promotions");
     } finally {
       setIsSubmitting(false);
@@ -224,8 +227,8 @@ export const MultiPromotionDialog = ({
 
   const handleDeletePromotion = async (promotionId: string) => {
     try {
-      const authToken = localStorage.getItem("auth_token");
-      const response = await fetch(
+      const authToken = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/product-promotions/${promotionId}`,
         {
           method: "DELETE",
@@ -245,15 +248,15 @@ export const MultiPromotionDialog = ({
         toast.error("Failed to delete promotion");
       }
     } catch (error) {
-      console.error("Error deleting promotion:", error);
+      logger.error("Error deleting promotion:", error);
       toast.error("Failed to delete promotion");
     }
   };
 
   const handleApplyPromotion = async (promo: Promotion) => {
     try {
-      const authToken = localStorage.getItem("auth_token");
-      const response = await fetch(
+      const authToken = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/product-promotions/${shopId}/${productId}/apply`,
         {
           method: "POST",
@@ -277,7 +280,7 @@ export const MultiPromotionDialog = ({
         toast.error("Failed to apply promotion");
       }
     } catch (error) {
-      console.error("Error applying promotion:", error);
+      logger.error("Error applying promotion:", error);
       toast.error("Failed to apply promotion");
     }
   };

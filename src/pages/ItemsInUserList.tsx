@@ -1,3 +1,4 @@
+import { logger } from "@/utils/logger";
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpDown, PencilLine, RefreshCw, ScanLine, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -69,7 +70,7 @@ const ItemsInUserList = () => {
       setTotalPages(response.data.pagination.totalPages || 1);
       setTotalItems(response.data.pagination.total || 0);
     } catch (error) {
-      console.error('Failed to load items in user list:', error);
+      logger.error('Failed to load items in user list:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to load items');
     } finally {
       setLoading(false);
@@ -120,7 +121,7 @@ const ItemsInUserList = () => {
       setScannerOpen(false);
       await loadItems();
     } catch (error) {
-      console.error('Failed to update case barcode:', error);
+      logger.error('Failed to update case barcode:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to update case barcode');
     } finally {
       setSaving(false);

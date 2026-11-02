@@ -1,3 +1,5 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useEffect, useState } from "react";
 import { Search, Store } from "lucide-react";
 import { toast } from "sonner";
@@ -40,7 +42,7 @@ interface AssignableShop {
 }
 
 const authHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem("auth_token");
+  const token = getSessionToken();
   return { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
 };
 
@@ -84,7 +86,7 @@ export const AccessReviewDialog = ({ review, action, onClose, onResolved }: Prop
       setShopsLoading(true);
       try {
         const params = new URLSearchParams({ reviewId: review!.id, ...(search.trim() ? { search: search.trim() } : {}) });
-        const res = await fetch(`${getAdminUrl(API_CONFIG.ADMIN.ASSIGNABLE_SHOPS)}?${params}`, { headers: authHeaders() });
+        const res = await apiFetch(`${getAdminUrl(API_CONFIG.ADMIN.ASSIGNABLE_SHOPS)}?${params}`, { headers: authHeaders() });
         const body = await res.json().catch(() => null);
         if (!res.ok || !body?.success) throw new Error(body?.error || "Could not load shops");
         setShops(body.data);
@@ -115,7 +117,7 @@ export const AccessReviewDialog = ({ review, action, onClose, onResolved }: Prop
     setSaving(true);
     try {
       if (action === "GRANT_COMPANY") {
-        const grant = await fetch(getAdminUrl(API_CONFIG.ADMIN.STAFF_GRANT), {
+        const grant = await apiFetch(getAdminUrl(API_CONFIG.ADMIN.STAFF_GRANT), {
           method: "POST",
           headers: authHeaders(),
           body: JSON.stringify({ employeeId: review.employee.id, permissions: companyPermissions }),
@@ -123,7 +125,7 @@ export const AccessReviewDialog = ({ review, action, onClose, onResolved }: Prop
         const grantBody = await grant.json().catch(() => null);
         if (!grant.ok) throw new Error(grantBody?.error || "Could not grant company access");
       }
-      const res = await fetch(getAdminUrl(API_CONFIG.ADMIN.RESOLVE_ACCESS_REVIEW(review.id)), {
+      const res = await apiFetch(getAdminUrl(API_CONFIG.ADMIN.RESOLVE_ACCESS_REVIEW(review.id)), {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({

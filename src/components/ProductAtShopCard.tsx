@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -184,8 +187,8 @@ export const ProductAtShopCard = ({
     }
     
     try {
-      const authToken = localStorage.getItem("auth_token");
-      const response = await fetch(
+      const authToken = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${shopId}/updateProductPrice`,
         {
           method: "PUT",
@@ -213,7 +216,7 @@ export const ProductAtShopCard = ({
         toast.error(error.error || "Failed to update");
       }
     } catch (error) {
-      console.error("Error updating:", error);
+      logger.error("Error updating:", error);
       toast.error("Error updating product");
     }
   };
@@ -226,7 +229,7 @@ export const ProductAtShopCard = ({
       ? `${editOfferExpiryDate}T23:59:59` 
       : null;
 
-    console.log('Saving price changes:', {
+    logger.log('Saving price changes:', {
       productId,
       editPrice,
       newPrice,
@@ -271,7 +274,7 @@ export const ProductAtShopCard = ({
       }
     }
 
-    console.log('Calling onOfferUpdate with:', {
+    logger.log('Calling onOfferUpdate with:', {
       productId,
       regularPrice: newPrice,
       offerPrice: newOfferPrice,
@@ -416,9 +419,9 @@ export const ProductAtShopCard = ({
     
     // Run upload in background
     try {
-      const authToken = localStorage.getItem("auth_token");
+      const authToken = getSessionToken();
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/editProduct/${productId}`,
         {
           method: "PUT",
@@ -442,7 +445,7 @@ export const ProductAtShopCard = ({
         toast.error(error.error || "Failed to update product");
       }
     } catch (error) {
-      console.error("Error updating product:", error);
+      logger.error("Error updating product:", error);
       toast.dismiss(uploadingToast);
       toast.error("Error updating product");
     }

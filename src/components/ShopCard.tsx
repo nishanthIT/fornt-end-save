@@ -1,3 +1,5 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { getSessionToken } from "@/utils/sessionToken";
 
 
 import { Store, Phone, MapPin, Edit, Trash, AlertTriangle } from "lucide-react";
@@ -39,10 +41,10 @@ export const ShopCard = ({ shop, onClick, onDelete, onUpdate }: ShopCardProps) =
   
   const isAdmin = user?.userType === 'ADMIN';
 
-const authToken = localStorage.getItem("auth_token");
+const authToken = getSessionToken();
   const handleSave = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/editShop/${shop.id}`, {
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/editShop/${shop.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

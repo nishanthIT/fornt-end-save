@@ -1,3 +1,6 @@
+import { apiFetch, fetchAdminPages } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +43,7 @@ const NewsManagement: React.FC = () => {
   });
 
   const API_BASE = API_CONFIG.BASE_URL;
-  const token = localStorage.getItem('auth_token');
+  const token = getSessionToken();
 
   useEffect(() => {
     loadNews();
@@ -49,20 +52,9 @@ const NewsManagement: React.FC = () => {
   const loadNews = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_BASE}/news?all=true`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setNewsList(data.news || []);
-      } else {
-        toast.error('Failed to load news');
-      }
+      setNewsList(await fetchAdminPages<News>(`${API_BASE}/news?all=true`, 'news'));
     } catch (error) {
-      console.error('Error loading news:', error);
+      logger.error('Error loading news:', error);
       toast.error('Error loading news');
     } finally {
       setLoading(false);
@@ -119,7 +111,7 @@ const NewsManagement: React.FC = () => {
       
       const method = editingNews ? 'PUT' : 'POST';
 
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method,
         headers: {
           'Authorization': `Bearer ${token}`
@@ -137,7 +129,7 @@ const NewsManagement: React.FC = () => {
         toast.error(error.error || 'Failed to save news');
       }
     } catch (error) {
-      console.error('Error saving news:', error);
+      logger.error('Error saving news:', error);
       toast.error('Error saving news');
     } finally {
       setCreating(false);
@@ -161,7 +153,7 @@ const NewsManagement: React.FC = () => {
     if (!confirm('Are you sure you want to delete this news item?')) return;
 
     try {
-      const response = await fetch(`${API_BASE}/news/${id}`, {
+      const response = await apiFetch(`${API_BASE}/news/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -175,7 +167,7 @@ const NewsManagement: React.FC = () => {
         toast.error('Failed to delete news');
       }
     } catch (error) {
-      console.error('Error deleting news:', error);
+      logger.error('Error deleting news:', error);
       toast.error('Error deleting news');
     }
   };
@@ -185,7 +177,7 @@ const NewsManagement: React.FC = () => {
       const formDataToSend = new FormData();
       formDataToSend.append('isActive', String(!news.isActive));
 
-      const response = await fetch(`${API_BASE}/news/${news.id}`, {
+      const response = await apiFetch(`${API_BASE}/news/${news.id}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -200,7 +192,7 @@ const NewsManagement: React.FC = () => {
         toast.error('Failed to update news');
       }
     } catch (error) {
-      console.error('Error updating news:', error);
+      logger.error('Error updating news:', error);
       toast.error('Error updating news');
     }
   };

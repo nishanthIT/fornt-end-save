@@ -1,3 +1,8 @@
+import { useQueryClient } from "@tanstack/react-query";
+import socketService from "@/services/socketService";
+import { logger } from "@/utils/logger";
+import { getSessionToken, setSessionToken, clearSessionToken } from "@/utils/sessionToken";
+import { isConfiguredApiUrl } from '@/utils/apiFetch';
 
 
 
@@ -49,8 +54,9 @@ axios.defaults.withCredentials = true;
 // Add request interceptor to include token in Authorization header
 axios.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('auth_token');
-    if (token) {
+    const token = getSessionToken();
+    const url = new URL(config.url?.replace(/^\/(?!\/)/, '') || '', `${config.baseURL?.replace(/\/$/, '')}/`).href;
+    if (token && isConfiguredApiUrl(url)) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -59,6 +65,7 @@ axios.interceptors.request.use(
 );
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -78,11 +85,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return true;
       }
       // Shop owners and shop employees have no business in the company dashboard.
-      localStorage.removeItem('auth_token');
+      clearSessionToken();
+      queryClient.clear();
+      socketService.disconnect();
       setUser(null);
       return false;
     } catch (err) {
-      console.error("Auth check failed");
+      logger.error("Auth check failed");
+      clearSessionToken();
+      queryClient.clear();
+      socketService.disconnect();
       setUser(null);
       return false;
     } finally {
@@ -106,15 +118,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         );
       }
 
-      // Store the token in localStorage as backup
+      // Keep bearer credentials in memory; HttpOnly cookies restore same-site sessions.
       if (response.data.token) {
-        localStorage.setItem('auth_token', response.data.token);
+        setSessionToken(response.data.token);
       }
       
       
+      queryClient.clear();
+      socketService.disconnect();
       setUser(response.data.user);
     } catch (err) {
-      console.error("Login failed");
+      logger.error("Login failed");
       throw err;
     } finally {
       setLoading(false);
@@ -125,14 +139,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setLoading(true);
     try {
       await axios.post("/auth/logout");
-      // Clear localStorage
-      localStorage.removeItem('auth_token');
+      queryClient.clear();
+      socketService.disconnect();
+      // Erase in-memory credentials
+      clearSessionToken();
       setUser(null);
       window.location.href = "/login";
     } catch (err) {
-      console.error("Logout failed");
-      // Still clear localStorage and user state on failed logout
-      localStorage.removeItem('auth_token');
+      logger.error("Logout failed");
+      queryClient.clear();
+      socketService.disconnect();
+      // Clear local state even when the server cannot confirm logout
+      clearSessionToken();
       setUser(null);
       window.location.href = "/login";
     } finally {

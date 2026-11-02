@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,7 +36,7 @@ import { AccessReview, AccessReviewDialog, ReviewAction } from "@/components/Acc
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api";
 
 const authHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem("auth_token");
+  const token = getSessionToken();
   return { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
 };
 
@@ -92,7 +95,7 @@ const Employees = () => {
 
   useEffect(() => {
     if (!isSuperAdmin) return;
-    fetch(`${API_BASE}${API_CONFIG.ADMIN.ACCESS_REVIEWS}?status=OPEN`, { headers: authHeaders() })
+    apiFetch(`${API_BASE}${API_CONFIG.ADMIN.ACCESS_REVIEWS}?status=OPEN`, { headers: authHeaders() })
       .then((r) => r.json())
       .then((body) => setReviews(body?.success ? body.data : []))
       .catch(() => setReviews([]));
@@ -143,7 +146,7 @@ const Employees = () => {
     const confirmDelete = window.confirm("Remove this person's company staff access? Their account and any shop membership or lists are kept.");
     if (confirmDelete) {
       try {
-        const response = await fetch(`${API_BASE}/deleteEmployee/${id}`, {
+        const response = await apiFetch(`${API_BASE}/deleteEmployee/${id}`, {
           method: "DELETE",
           headers: authHeaders(),
           credentials: 'include'
@@ -152,7 +155,7 @@ const Employees = () => {
         reload();
         toast.success("Company access removed");
       } catch (error) {
-        console.error("Error removing company access:", error);
+        logger.error("Error removing company access:", error);
         toast.error("Failed to remove company access. Please try again.");
       }
     }
@@ -178,7 +181,7 @@ const Employees = () => {
 
   const handleSave = async () => {
     try {
-      const response = await fetch(`${API_BASE}/updateEmployee/${editingEmployee.id}`, {
+      const response = await apiFetch(`${API_BASE}/updateEmployee/${editingEmployee.id}`, {
         method: 'PUT',
         headers: authHeaders(),
         body: JSON.stringify({
@@ -200,7 +203,7 @@ const Employees = () => {
         toast.error(body?.error || 'Failed to update staff member.');
       }
     } catch (error) {
-      console.error('Error updating employee:', error);
+      logger.error('Error updating employee:', error);
       toast.error('Something went wrong. Please try again later.');
     } finally {
       setIsEditing(false);
@@ -212,7 +215,7 @@ const Employees = () => {
 
   const handleAdd = async () => {
     try {
-      const response = await fetch(`${API_BASE}/addEmployee`, {
+      const response = await apiFetch(`${API_BASE}/addEmployee`, {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({
@@ -235,7 +238,7 @@ const Employees = () => {
           'An employee account with this email already exists. Grant it company staff access with the selected permissions? Any shop membership stays unchanged.'
         );
         if (grant) {
-          const res = await fetch(getAdminUrl(API_CONFIG.ADMIN.STAFF_GRANT), {
+          const res = await apiFetch(getAdminUrl(API_CONFIG.ADMIN.STAFF_GRANT), {
             method: 'POST',
             headers: authHeaders(),
             body: JSON.stringify({ employeeId: body.employeeId, permissions: newEmployee.permissions }),
@@ -251,7 +254,7 @@ const Employees = () => {
         toast.error(body?.error || 'Failed to add staff member. Please try again.');
       }
     } catch (error) {
-      console.error('Error adding employee:', error);
+      logger.error('Error adding employee:', error);
       toast.error('Something went wrong. Please try again later.');
     } finally {
       setIsAdding(false);
@@ -328,7 +331,7 @@ const Employees = () => {
         setListItemUpdates(response.logs);
         setListItemUpdateSummary(response.summary);
       } catch (error) {
-        console.error("Failed to fetch employee list item updates:", error);
+        logger.error("Failed to fetch employee list item updates:", error);
         setListItemUpdates([]);
         setListItemUpdateSummary(null);
       } finally {

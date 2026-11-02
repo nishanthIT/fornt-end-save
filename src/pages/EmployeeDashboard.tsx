@@ -1,3 +1,4 @@
+import { logger } from "@/utils/logger";
 // import { useAuth } from "@/contexts/AuthContext";
 // import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 // import { Package } from "lucide-react";
@@ -130,7 +131,7 @@ const EmployeeDashboard = () => {
           });
           setListItemHistory(updatesResponse.data?.data || []);
         } catch (error) {
-          console.error("Failed to fetch dashboard data:", error);
+          logger.error("Failed to fetch dashboard data:", error);
         }
       };
 
@@ -138,7 +139,7 @@ const EmployeeDashboard = () => {
     }
   }, [user]); // Re-run when user changes
 
-  console.log(user)
+  logger.log(user)
 
   return (
     <div className="container py-8">

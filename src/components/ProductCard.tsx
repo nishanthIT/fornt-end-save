@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 
 import { useState, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -126,8 +129,8 @@ export const ProductCard = ({
         formData.append("image", selectedImage);
       }
 
-      const authToken = localStorage.getItem("auth_token");
-      const response = await fetch(
+      const authToken = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/editProduct/${id}`,
         {
           method: "PUT",
@@ -154,7 +157,7 @@ export const ProductCard = ({
         onProductUpdated();
       }
     } catch (error) {
-      console.error("Error updating product:", error);
+      logger.error("Error updating product:", error);
       toast.error(error instanceof Error ? error.message : "Failed to update product");
     } finally {
       setIsSubmitting(false);

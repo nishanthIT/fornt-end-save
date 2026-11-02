@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -103,7 +106,7 @@ const PromotionManagement: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const API_BASE = API_CONFIG.BASE_URL;
-  const token = localStorage.getItem('auth_token');
+  const token = getSessionToken();
 
   useEffect(() => {
     loadData();
@@ -112,12 +115,12 @@ const PromotionManagement: React.FC = () => {
   // Load products when shop is selected (Note: Backend loads all products, not shop-specific)
   useEffect(() => {
     if (formData.shopId) {
-      console.log('🏦 Shop selected:', formData.shopId, '- Loading products (all shops)');
+      logger.log('🏦 Shop selected:', formData.shopId, '- Loading products (all shops)');
       setProducts([]); // Clear previous products
       setSelectedProducts([]); // Clear selected products
       loadProducts(formData.shopId); // shopId passed for logging only
     } else {
-      console.log('🏦 No shop selected - Clearing products');
+      logger.log('🏦 No shop selected - Clearing products');
       setProducts([]);
       setSelectedProducts([]);
     }
@@ -143,9 +146,9 @@ const PromotionManagement: React.FC = () => {
       setProducts([]);
       setSelectedProducts([]);
       setSearchQuery('');
-      console.log('🔄 Dialog closed - Form and products cleared');
+      logger.log('🔄 Dialog closed - Form and products cleared');
     } else {
-      console.log('🔄 Dialog opened - Ready for new promotion');
+      logger.log('🔄 Dialog opened - Ready for new promotion');
     }
   }, [isCreateDialogOpen]);
 
@@ -159,7 +162,7 @@ const PromotionManagement: React.FC = () => {
 
   const loadPromotions = async () => {
     try {
-      const response = await fetch(`${API_BASE}/promotions`, {
+      const response = await apiFetch(`${API_BASE}/promotions`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
@@ -168,39 +171,39 @@ const PromotionManagement: React.FC = () => {
         setPromotions(data.promotions || []);
       }
     } catch (error) {
-      console.error('Error loading promotions:', error);
+      logger.error('Error loading promotions:', error);
       toast.error('Failed to load promotions');
     }
   };
 
   const loadShops = async () => {
     try {
-      console.log('🏪 Loading shops from:', `${API_BASE}/getAllshop`);
-      const response = await fetch(`${API_BASE}/getAllshop`, {
+      logger.log('🏪 Loading shops from:', `${API_BASE}/getAllshop`);
+      const response = await apiFetch(`${API_BASE}/getAllshop`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
-      console.log('🏪 Shop response status:', response.status);
+      logger.log('🏪 Shop response status:', response.status);
       
       if (response.ok) {
         const data = await response.json();
-        console.log('🏪 Shop data received:', data);
+        logger.log('🏪 Shop data received:', data);
         // Handle different response formats
         const shopsList = data.shops || data || [];
-        console.log('🏪 Setting shops:', shopsList);
+        logger.log('🏪 Setting shops:', shopsList);
         setShops(shopsList);
       } else {
         const errorText = await response.text();
-        console.error('🏪 Shop loading failed:', response.status, errorText);
+        logger.error('🏪 Shop loading failed:', response.status, errorText);
       }
     } catch (error) {
-      console.error('Error loading shops:', error);
+      logger.error('Error loading shops:', error);
     }
   };
 
   const loadProducts = async (shopId?: string, searchTerm?: string) => {
     if (!shopId) {
-      console.log('❌ No shop selected - cannot load products');
+      logger.log('❌ No shop selected - cannot load products');
       setProducts([]);
       return;
     }
@@ -210,23 +213,23 @@ const PromotionManagement: React.FC = () => {
       let url = `${API_BASE}/shop/${shopId}/products?page=1`;
       if (searchTerm && searchTerm.length >= 3) {
         url += `&search=${encodeURIComponent(searchTerm)}`;
-        console.log('📦 Loading shop products with search:', url);
-        console.log('🔍 Searching for products in shop', shopId, 'containing:', searchTerm);
+        logger.log('📦 Loading shop products with search:', url);
+        logger.log('🔍 Searching for products in shop', shopId, 'containing:', searchTerm);
       } else {
-        console.log('📦 Loading all products from shop:', shopId, 'URL:', url);
+        logger.log('📦 Loading all products from shop:', shopId, 'URL:', url);
       }
       
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
-      console.log('📦 Product response status:', response.status);
-      console.log('📦 Product response headers:', Object.fromEntries(response.headers.entries()));
+      logger.log('📦 Product response status:', response.status);
+      logger.log('📦 Product response headers:', Object.fromEntries(response.headers.entries()));
       
       if (response.ok) {
         const data = await response.json();
-        console.log('📦 Raw API response:', data);
-        console.log('📦 Response structure:', {
+        logger.log('📦 Raw API response:', data);
+        logger.log('📦 Response structure:', {
           hasProducts: !!data.products,
           productsLength: data.products?.length,
           total: data.total,
@@ -234,7 +237,7 @@ const PromotionManagement: React.FC = () => {
         });
         
         const productsList = data.products || [];
-        console.log('📦 Shop products loaded:', productsList.length, 'out of', data.total, 'total');
+        logger.log('📦 Shop products loaded:', productsList.length, 'out of', data.total, 'total');
         
         if (Array.isArray(productsList)) {
           // Map the shop product structure to match our component expectations
@@ -253,28 +256,28 @@ const PromotionManagement: React.FC = () => {
           }));
           
           setProducts(mappedProducts);
-          console.log('✅ Successfully set', mappedProducts.length, 'shop products');
+          logger.log('✅ Successfully set', mappedProducts.length, 'shop products');
           
           // Debug: Check if test103 exists in loaded data
           const test103Products = mappedProducts.filter(p => 
             p.title?.toLowerCase().includes('test103') || 
             p.barcode?.toLowerCase().includes('test103')
           );
-          console.log('🔍 Products containing "test103":', test103Products.length, 'found:', test103Products);
+          logger.log('🔍 Products containing "test103":', test103Products.length, 'found:', test103Products);
           
           // Log all product titles for debugging
-          console.log('📝 Shop product titles (first 10):', mappedProducts.slice(0, 10).map(p => p.title));
+          logger.log('📝 Shop product titles (first 10):', mappedProducts.slice(0, 10).map(p => p.title));
         } else {
-          console.error('⚠️ Products data is not an array:', typeof productsList, productsList);
+          logger.error('⚠️ Products data is not an array:', typeof productsList, productsList);
           setProducts([]);
         }
       } else {
         const errorText = await response.text();
-        console.error('📦 Product loading failed:', response.status, response.statusText, errorText);
+        logger.error('📦 Product loading failed:', response.status, response.statusText, errorText);
         setProducts([]);
       }
     } catch (error) {
-      console.error('Error loading products:', error);
+      logger.error('Error loading products:', error);
     }
   };
 
@@ -340,7 +343,7 @@ const PromotionManagement: React.FC = () => {
 
   const addProduct = (product: Product) => {
     if (!selectedProducts.find(p => p.id === product.id)) {
-      console.log('➕ Adding product:', {
+      logger.log('➕ Adding product:', {
         title: product.title,
         price: product.price,
         offerPrice: product.offerPrice,
@@ -422,7 +425,7 @@ const PromotionManagement: React.FC = () => {
         formDataToSend.append('endDate', formData.endDate);
       }
 
-      const response = await fetch(`${API_BASE}/promotions`, {
+      const response = await apiFetch(`${API_BASE}/promotions`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -437,12 +440,12 @@ const PromotionManagement: React.FC = () => {
         loadPromotions();
       } else {
         const error = await response.json();
-        console.error('Server error:', error);
+        logger.error('Server error:', error);
         toast.error(`Failed to create promotion: ${error.error || error.details || 'Unknown error'}`);
       }
     } catch (error: any) {
-      console.error('Error creating promotion:', error);
-      console.error('Error details:', error.message);
+      logger.error('Error creating promotion:', error);
+      logger.error('Error details:', error.message);
       toast.error(`Network error: ${error.message || 'Please check if server is running'}`);
     } finally {
       setCreating(false);
@@ -451,7 +454,7 @@ const PromotionManagement: React.FC = () => {
 
   const togglePromotionStatus = async (promotionId: string, isActive: boolean) => {
     try {
-      const response = await fetch(`${API_BASE}/promotions/${promotionId}/toggle`, {
+      const response = await apiFetch(`${API_BASE}/promotions/${promotionId}/toggle`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -465,7 +468,7 @@ const PromotionManagement: React.FC = () => {
         loadPromotions();
       }
     } catch (error) {
-      console.error('Error toggling promotion:', error);
+      logger.error('Error toggling promotion:', error);
       toast.error('Failed to update promotion status');
     }
   };
@@ -474,7 +477,7 @@ const PromotionManagement: React.FC = () => {
     if (!confirm('Are you sure you want to delete this promotion?')) return;
 
     try {
-      const response = await fetch(`${API_BASE}/promotions/${promotionId}`, {
+      const response = await apiFetch(`${API_BASE}/promotions/${promotionId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -484,7 +487,7 @@ const PromotionManagement: React.FC = () => {
         loadPromotions();
       }
     } catch (error) {
-      console.error('Error deleting promotion:', error);
+      logger.error('Error deleting promotion:', error);
       toast.error('Failed to delete promotion');
     }
   };
@@ -529,7 +532,7 @@ const PromotionManagement: React.FC = () => {
         url += `&search=${encodeURIComponent(searchTerm)}`;
       }
       
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
@@ -548,7 +551,7 @@ const PromotionManagement: React.FC = () => {
         setEditProducts(mappedProducts);
       }
     } catch (error) {
-      console.error('Error loading products for edit:', error);
+      logger.error('Error loading products for edit:', error);
     }
   };
 
@@ -703,7 +706,7 @@ const PromotionManagement: React.FC = () => {
         formDataToSend.append('endDate', ''); // Empty string = null (no expiry)
       }
 
-      const response = await fetch(`${API_BASE}/promotions/${editingPromotion.id}`, {
+      const response = await apiFetch(`${API_BASE}/promotions/${editingPromotion.id}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -721,7 +724,7 @@ const PromotionManagement: React.FC = () => {
         toast.error(`Failed to update promotion: ${error.error || 'Unknown error'}`);
       }
     } catch (error: any) {
-      console.error('Error updating promotion:', error);
+      logger.error('Error updating promotion:', error);
       toast.error(`Network error: ${error.message || 'Please check if server is running'}`);
     } finally {
       setUpdating(false);
@@ -749,19 +752,19 @@ const PromotionManagement: React.FC = () => {
   const filteredProducts = products;
 
   // Debug logging
-  console.log('🔍 Search Query:', searchQuery);
-  console.log('📦 Total Products:', products.length);
-  console.log('🎯 Products to display:', filteredProducts.length);
+  logger.log('🔍 Search Query:', searchQuery);
+  logger.log('📦 Total Products:', products.length);
+  logger.log('🎯 Products to display:', filteredProducts.length);
   
   // Enhanced debugging for search results
   if (searchQuery.length >= 3) {
-    console.log('🔎 API search active for:', searchQuery);
-    console.log('📋 Search results (first 5):');
+    logger.log('🔎 API search active for:', searchQuery);
+    logger.log('📋 Search results (first 5):');
     products.slice(0, 5).forEach((p, index) => {
-      console.log(`   ${index + 1}. "${p.title}" (Barcode: "${p.barcode}")`);
+      logger.log(`   ${index + 1}. "${p.title}" (Barcode: "${p.barcode}")`);
     });
   } else if (searchQuery.length > 0) {
-    console.log('🔍 Type more characters to search (need 3+)');
+    logger.log('🔍 Type more characters to search (need 3+)');
   }
 
   if (loading) {
@@ -1041,16 +1044,16 @@ const PromotionManagement: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => {
                     const value = e.target.value;
-                    console.log('🔍 Search input changed to:', value);
+                    logger.log('🔍 Search input changed to:', value);
                     setSearchQuery(value);
                     
                     // Trigger API search when user types 3+ characters
                     if (value.length >= 3 && formData.shopId) {
-                      console.log('🔍 Triggering API search for:', value);
+                      logger.log('🔍 Triggering API search for:', value);
                       loadProducts(formData.shopId, value);
                     } else if (value.length === 0 && formData.shopId) {
                       // Clear search - load all products
-                      console.log('🔍 Search cleared - loading all products');
+                      logger.log('🔍 Search cleared - loading all products');
                       loadProducts(formData.shopId);
                     }
                   }}

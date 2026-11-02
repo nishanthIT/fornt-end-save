@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -74,8 +77,8 @@ const useFetchProducts = (searchQuery: string, filters: Filters = {}, page = 1, 
         params.append('page', page.toString());
         params.append('limit', limit.toString());
         
-        const auth_token = localStorage.getItem('auth_token');
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/filterProducts?${params.toString()}`,{
+        const auth_token = getSessionToken();
+        const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/filterProducts?${params.toString()}`,{
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -91,7 +94,7 @@ const useFetchProducts = (searchQuery: string, filters: Filters = {}, page = 1, 
         
         if (!response.ok) {
           const errorText = await response.text();
-          console.error("API Error:", errorText);
+          logger.error("API Error:", errorText);
           throw new Error(`Failed to fetch products: ${response.status} ${response.statusText}`);
         }
         
@@ -112,13 +115,13 @@ const useFetchProducts = (searchQuery: string, filters: Filters = {}, page = 1, 
           setProducts(data.products);
           setPagination(data.pagination);
         } else {
-          console.error("Unexpected API response format:", data);
+          logger.error("Unexpected API response format:", data);
           throw new Error("Unexpected API response format");
         }
       } catch (err) {
         // Only set error if this is still the latest request
         if (requestId === latestRequestRef.current && isMountedRef.current) {
-          console.error("Error fetching products:", err);
+          logger.error("Error fetching products:", err);
           setError(err.message || "Failed to fetch products");
           setProducts([]);
         }

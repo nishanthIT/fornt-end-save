@@ -1,3 +1,5 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { getSessionToken } from "@/utils/sessionToken";
 import { API_CONFIG } from '@/config/api';
 
 const API_BASE = API_CONFIG.BASE_URL;
@@ -122,7 +124,7 @@ export interface ListItemsResponse {
 
 class AdminListItemsService {
   private getAuthHeaders() {
-    const token = localStorage.getItem('auth_token');
+    const token = getSessionToken();
     return {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
@@ -141,7 +143,7 @@ class AdminListItemsService {
     if (query.page) params.append('page', String(query.page));
     if (query.limit) params.append('limit', String(query.limit));
 
-    const response = await fetch(`${API_BASE}${API_CONFIG.ADMIN.LIST_ITEMS}?${params.toString()}`, {
+    const response = await apiFetch(`${API_BASE}${API_CONFIG.ADMIN.LIST_ITEMS}?${params.toString()}`, {
       headers: this.getAuthHeaders(),
     });
 
@@ -154,7 +156,7 @@ class AdminListItemsService {
   }
 
   async updateCaseBarcode(itemId: string, caseBarcode: string): Promise<void> {
-    const response = await fetch(`${API_BASE}${API_CONFIG.ADMIN.UPDATE_LIST_ITEM_CASE_BARCODE}`, {
+    const response = await apiFetch(`${API_BASE}${API_CONFIG.ADMIN.UPDATE_LIST_ITEM_CASE_BARCODE}`, {
       method: 'PATCH',
       headers: this.getAuthHeaders(),
       body: JSON.stringify({ itemId, caseBarcode }),
@@ -167,7 +169,7 @@ class AdminListItemsService {
   }
 
   async updateListItem(payload: ListItemUpdatePayload): Promise<void> {
-    const response = await fetch(`${API_BASE}${API_CONFIG.ADMIN.UPDATE_LIST_ITEM}`, {
+    const response = await apiFetch(`${API_BASE}${API_CONFIG.ADMIN.UPDATE_LIST_ITEM}`, {
       method: 'PATCH',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(payload),
@@ -181,7 +183,7 @@ class AdminListItemsService {
 
   async getProductByBarcode(barcode: string, field?: 'barcode' | 'caseBarcode'): Promise<ProductLookupResponse> {
     const params = field ? `?field=${encodeURIComponent(field)}` : '';
-    const response = await fetch(`${API_BASE}${API_CONFIG.PRODUCT.GET_BY_BARCODE(barcode)}${params}`, {
+    const response = await apiFetch(`${API_BASE}${API_CONFIG.PRODUCT.GET_BY_BARCODE(barcode)}${params}`, {
       headers: this.getAuthHeaders(),
     });
 
@@ -198,7 +200,7 @@ class AdminListItemsService {
     limit = 25,
     summaryDays = 30
   ): Promise<{ logs: ListItemUpdateLog[]; summary: ListItemUpdateSummary | null }> {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_BASE}${API_CONFIG.ADMIN.EMPLOYEE_LIST_ITEM_UPDATES(employeeId)}?limit=${limit}&summaryDays=${summaryDays}`,
       {
         headers: this.getAuthHeaders(),

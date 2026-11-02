@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 
 
 
@@ -107,8 +110,8 @@ const Products = () => {
     setPendingLoading(true);
     setPendingError(null);
     try {
-      const authToken = localStorage.getItem('auth_token');
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/products/pending-submissions`, {
+      const authToken = getSessionToken();
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/products/pending-submissions`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -135,7 +138,7 @@ const Products = () => {
 
       setPendingProducts(pendingList);
     } catch (error) {
-      console.error('Error fetching pending products:', error);
+      logger.error('Error fetching pending products:', error);
       setPendingProducts([]);
       setPendingError(error instanceof Error ? error.message : 'Failed to load pending products');
     } finally {
@@ -163,8 +166,8 @@ const Products = () => {
       const approvedCategory = normalizedCategory && normalizedCategory !== 'USER_SUBMITTED_PENDING'
         ? normalizedCategory
         : 'Uncategorized';
-      const authToken = localStorage.getItem('auth_token');
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/products/pending-submissions/${productId}/approve`, {
+      const authToken = getSessionToken();
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/products/pending-submissions/${productId}/approve`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -213,7 +216,7 @@ const Products = () => {
       fetchPendingProducts();
       refetch();
     } catch (error) {
-      console.error('Error approving product:', error);
+      logger.error('Error approving product:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to approve product');
     } finally {
       setApprovingPendingId(null);
@@ -318,8 +321,8 @@ const Products = () => {
   useEffect(() => {
     const fetchProductFilters = async () => {
       try {
-        const auth_token = localStorage.getItem('auth_token');
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/productFilters`, {
+        const auth_token = getSessionToken();
+        const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/productFilters`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -335,7 +338,7 @@ const Products = () => {
           }
         }
       } catch (error) {
-        console.error("Failed to fetch product filters:", error);
+        logger.error("Failed to fetch product filters:", error);
       }
     };
     
@@ -358,8 +361,8 @@ const Products = () => {
     setIsScannerOpen(false);
 
     try {
-      const authToken = localStorage.getItem('auth_token');
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/products/barcode/${encodeURIComponent(scannedBarcode)}`, {
+      const authToken = getSessionToken();
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/products/barcode/${encodeURIComponent(scannedBarcode)}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -388,7 +391,7 @@ const Products = () => {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.error || 'Barcode search failed');
     } catch (error) {
-      console.error('Error searching scanned barcode:', error);
+      logger.error('Error searching scanned barcode:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to search barcode');
     }
   };
@@ -401,8 +404,8 @@ const Products = () => {
 
     setQuickAddLoading(true);
     try {
-      const authToken = localStorage.getItem('auth_token');
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/products/quick-add`, {
+      const authToken = getSessionToken();
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/products/quick-add`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -431,7 +434,7 @@ const Products = () => {
       await fetchPendingProducts();
       refetch();
     } catch (error) {
-      console.error('Error quick-adding unknown product:', error);
+      logger.error('Error quick-adding unknown product:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to add new product');
     } finally {
       setQuickAddLoading(false);
@@ -550,7 +553,7 @@ const Products = () => {
         reader.readAsDataURL(compressedFile);
         
       } catch (error) {
-        console.error('Error compressing image:', error);
+        logger.error('Error compressing image:', error);
         alert("Failed to process image. Using original.");
         setSelectedImage(file);
         
@@ -617,8 +620,8 @@ const Products = () => {
 
     // Submit in background without blocking UI
     try {
-      const authToken = localStorage.getItem("auth_token");
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addproduct`, {
+      const authToken = getSessionToken();
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addproduct`, {
         method: "POST",
         body: formData,
         headers: {
@@ -635,7 +638,7 @@ const Products = () => {
       // Success feedback
       toast.success("Product added successfully!");
     } catch (error) {
-      console.error("Error adding product:", error);
+      logger.error("Error adding product:", error);
       toast.error(error instanceof Error ? error.message : "Failed to add product");
     } finally {
       setUploadProgress(false);

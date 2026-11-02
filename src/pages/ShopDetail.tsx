@@ -1,3 +1,6 @@
+import { apiFetch } from '@/utils/apiFetch';
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 
 
 
@@ -132,14 +135,14 @@ const ShopDetail = () => {
   const saveScrollPosition = useCallback(() => {
     savedScrollPositionRef.current = window.scrollY;
     isUpdatingRef.current = true;
-    console.log('Saved scroll position:', savedScrollPositionRef.current);
+    logger.log('Saved scroll position:', savedScrollPositionRef.current);
   }, []);
 
   // Restore scroll position after updates - try multiple times to ensure it works
   const restoreScrollPosition = useCallback(() => {
     if (savedScrollPositionRef.current !== null && isUpdatingRef.current) {
       const targetScroll = savedScrollPositionRef.current;
-      console.log('Restoring scroll position to:', targetScroll);
+      logger.log('Restoring scroll position to:', targetScroll);
       
       // Try restoring multiple times to handle async DOM updates
       const restore = () => {
@@ -225,7 +228,7 @@ const ShopDetail = () => {
                 type: 'image/jpeg',
                 lastModified: Date.now(),
               });
-              console.log(`Compressed image from ${(file.size / 1024 / 1024).toFixed(2)}MB to ${(compressedFile.size / 1024 / 1024).toFixed(2)}MB`);
+              logger.log(`Compressed image from ${(file.size / 1024 / 1024).toFixed(2)}MB to ${(compressedFile.size / 1024 / 1024).toFixed(2)}MB`);
               resolve(compressedFile);
             } else {
               resolve(file);
@@ -287,8 +290,8 @@ const ShopDetail = () => {
     const fetchShopFilters = async () => {
       if (!id) return;
       try {
-        const auth_token = localStorage.getItem('auth_token');
-        const response = await fetch(
+        const auth_token = getSessionToken();
+        const response = await apiFetch(
           `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${id}/filters`,
           {
             method: "GET",
@@ -306,7 +309,7 @@ const ShopDetail = () => {
           setShopAisles(data.aisles || []);
         }
       } catch (error) {
-        console.error("Error fetching shop filters:", error);
+        logger.error("Error fetching shop filters:", error);
       }
     };
     
@@ -324,7 +327,7 @@ const ShopDetail = () => {
 
   const shopId = id;
   const employeeId = user.id;
-  console.log(employeeId)
+  logger.log(employeeId)
   
   const handleAddProduct = async () => {
     // Set default values if empty
@@ -393,9 +396,9 @@ const ShopDetail = () => {
 
     // Run upload in background
     try {
-      const authToken = localStorage.getItem("auth_token");
+      const authToken = getSessionToken();
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addProductAtShop`, {
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addProductAtShop`, {
         method: "POST",
         headers: {
           ...(authToken && { Authorization: `Bearer ${authToken}` }),
@@ -410,7 +413,7 @@ const ShopDetail = () => {
         // Save additional case size/price pairs via the existing price-tiers endpoint
         if (tiersPayload.length > 0 && result.productId) {
           try {
-            const tiersResponse = await fetch(
+            const tiersResponse = await apiFetch(
               `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${shopId}/product/${result.productId}/price-tiers`,
               {
                 method: "PUT",
@@ -442,7 +445,7 @@ const ShopDetail = () => {
         toast.warning(`Error: ${result.error}`);
       }
     } catch (error: any) {
-      console.error("Product add error:", error);
+      logger.error("Product add error:", error);
       const errorMsg = error?.message || "Unknown error";
       toast.dismiss(uploadingToast);
       toast.warning(`Error: ${errorMsg}`);
@@ -455,8 +458,8 @@ const ShopDetail = () => {
     setIsSearchingBarcode(true);
     
     try {
-      const authToken = localStorage.getItem("auth_token");
-      const response = await fetch(
+      const authToken = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/getProductByBarcode/${scannedBarcode}`,
         {
           method: "GET",
@@ -485,7 +488,7 @@ const ShopDetail = () => {
         toast.error("Error searching for product");
       }
     } catch (error) {
-      console.error("Error searching by barcode:", error);
+      logger.error("Error searching by barcode:", error);
       toast.error("Error searching for product");
     } finally {
       setIsSearchingBarcode(false);
@@ -547,7 +550,7 @@ const ShopDetail = () => {
       return;
     }
     
-    console.log("Adding product:", { shopId, productId: selectedProduct.id, employeeId });
+    logger.log("Adding product:", { shopId, productId: selectedProduct.id, employeeId });
 
     // Validate extra case size/price pairs before the dialog closes
     const extraTiersPayload: { quantity: number; price: number }[] = [];
@@ -600,7 +603,7 @@ const ShopDetail = () => {
     const saveExtraTiers = async (authToken: string | null) => {
       if (extraTiersPayload.length === 0) return;
       try {
-        const tiersResponse = await fetch(
+        const tiersResponse = await apiFetch(
           `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${shopId}/product/${capturedSelectedProduct.id}/price-tiers`,
           {
             method: "PUT",
@@ -622,7 +625,7 @@ const ShopDetail = () => {
     };
     
     try {
-      const authToken = localStorage.getItem("auth_token");
+      const authToken = getSessionToken();
       
       // If we have an image file, use FormData
       if (capturedAddProductImageFile) {
@@ -640,7 +643,7 @@ const ShopDetail = () => {
         if (capturedAddProductCategory) formData.append('category', capturedAddProductCategory);
         formData.append('image', capturedAddProductImageFile);
         
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addProductAtShopifExistAtProduct`, {
+        const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addProductAtShopifExistAtProduct`, {
           method: "POST",
           headers: {
             ...(authToken && { Authorization: `Bearer ${authToken}` }),
@@ -677,9 +680,9 @@ const ShopDetail = () => {
           ...(capturedAddProductCategory && { category: capturedAddProductCategory })
         };
         
-        console.log("Sending product data:", productData);
+        logger.log("Sending product data:", productData);
 
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addProductAtShopifExistAtProduct`, {
+        const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addProductAtShopifExistAtProduct`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -703,17 +706,17 @@ const ShopDetail = () => {
         }
       }
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       toast.dismiss(uploadingToast);
       toast.warning("An error occurred. Please try again later.");
     }
   };
 
   const handleSavePrice = async (productId, newPrice, offerPrice = null, offerExpiryDate = null) => {
-    const authToken = localStorage.getItem("auth_token");
+    const authToken = getSessionToken();
     
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${id}/updateProductPrice`, {
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${id}/updateProductPrice`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -744,7 +747,7 @@ const ShopDetail = () => {
         toast.warning(`Error: ${result.error}`);
       }
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       toast.warning("An error occurred. Please try again later.");
     }
   };
@@ -778,7 +781,7 @@ const ShopDetail = () => {
     setTransferSummary(null);
 
     try {
-      const authToken = localStorage.getItem("auth_token");
+      const authToken = getSessionToken();
       const productIdsUrl = `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${id}/product-ids`;
       const commonRequestOptions = {
         method: "GET",
@@ -790,62 +793,18 @@ const ShopDetail = () => {
       };
 
       let allIds: string[] = [];
-      const response = await fetch(productIdsUrl, commonRequestOptions);
-
-      if (response.ok) {
-        const payload = await response.json();
-        allIds = Array.isArray(payload.productIds) ? payload.productIds : [];
-      } else {
-        // Fallback for environments where the new product-ids endpoint is not deployed yet.
-        const firstPageUrl = `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${id}/products?page=1`;
-        const firstPageResponse = await fetch(firstPageUrl, commonRequestOptions);
-
-        if (!firstPageResponse.ok) {
-          const errorPayload = await firstPageResponse.json().catch(() => ({}));
-          throw new Error(errorPayload.error || "Failed to load products for transfer");
-        }
-
-        const firstPagePayload = await firstPageResponse.json();
-        const totalPages = Number(firstPagePayload.totalPages) || 1;
-        const collectedIds = new Set<string>(
-          Array.isArray(firstPagePayload.products)
-            ? firstPagePayload.products.map((product: any) => product.productId).filter(Boolean)
-            : []
-        );
-
-        if (totalPages > 1) {
-          const pageRequests = Array.from({ length: totalPages - 1 }, (_, index) => index + 2);
-          const pageResponses = await Promise.all(
-            pageRequests.map((pageNumber) =>
-              fetch(
-                `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${id}/products?page=${pageNumber}`,
-                commonRequestOptions
-              )
-            )
-          );
-
-          const pagePayloads = await Promise.all(
-            pageResponses.map(async (pageResponse) => {
-              if (!pageResponse.ok) {
-                return { products: [] };
-              }
-              return pageResponse.json();
-            })
-          );
-
-          pagePayloads.forEach((pagePayload) => {
-            if (Array.isArray(pagePayload.products)) {
-              pagePayload.products.forEach((product: any) => {
-                if (product?.productId) {
-                  collectedIds.add(product.productId);
-                }
-              });
-            }
-          });
-        }
-
-        allIds = Array.from(collectedIds);
-      }
+      let cursor: string | null = null;
+      const seenCursors = new Set<string>();
+      do {
+        const response = await apiFetch(`${productIdsUrl}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, commonRequestOptions);
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Failed to load products for transfer");
+        allIds.push(...(Array.isArray(payload.productIds) ? payload.productIds : []));
+        cursor = typeof payload.nextCursor === 'string' ? payload.nextCursor : null;
+        if (cursor && seenCursors.has(cursor)) throw new Error("Product selection could not finish. Please try again.");
+        if (cursor) seenCursors.add(cursor);
+      } while (cursor);
+      allIds = [...new Set(allIds)];
 
       if (allIds.length === 0) {
         toast.info("No products found in this shop to transfer");
@@ -859,7 +818,7 @@ const ShopDetail = () => {
       resetTransferOptions();
       toast.success(`Selected ${allIds.length} products for transfer`);
     } catch (error: any) {
-      console.error("Transfer selection error:", error);
+      logger.error("Transfer selection error:", error);
       toast.error(error.message || "Failed to prepare transfer selection");
     } finally {
       setIsPreparingTransferSelection(false);
@@ -884,7 +843,7 @@ const ShopDetail = () => {
       credentials: "include" as const,
     };
 
-    const firstPageResponse = await fetch(
+    const firstPageResponse = await apiFetch(
       `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${shopId}/products?page=1`,
       commonRequestOptions
     );
@@ -902,7 +861,7 @@ const ShopDetail = () => {
       const pageNumbers = Array.from({ length: totalPages - 1 }, (_, index) => index + 2);
       const responses = await Promise.all(
         pageNumbers.map((page) =>
-          fetch(
+          apiFetch(
             `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${shopId}/products?page=${page}`,
             commonRequestOptions
           )
@@ -990,7 +949,7 @@ const ShopDetail = () => {
       const chunk = upserts.slice(i, i + chunkSize);
       const chunkResults = await Promise.allSettled(
         chunk.map((item) =>
-          fetch(`${apiBase}/addProductAtShopifExistAtProduct`, {
+          apiFetch(`${apiBase}/addProductAtShopifExistAtProduct`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -1033,50 +992,44 @@ const ShopDetail = () => {
     setTransferSummary(null);
 
     try {
-      const authToken = localStorage.getItem("auth_token");
-      const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/transfer-products`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(authToken && { Authorization: `Bearer ${authToken}` }),
+      const authToken = getSessionToken();
+      const summary = { transferred: 0, skipped: 0, failed: 0 };
+      for (let offset = 0; offset < selectedProductIds.length; offset += 500) {
+        const response = await apiFetch(
+          `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/transfer-products`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(authToken && { Authorization: `Bearer ${authToken}` }),
+            },
+            credentials: "include",
+            body: JSON.stringify({
+              sourceShopId: id,
+              destinationShopId: transferDestinationShopId,
+              productIds: selectedProductIds.slice(offset, offset + 500),
+              copyPrice: copyTransferPrice,
+              copyAisleNumber: copyTransferAisle,
+              copyLocationCode: copyTransferLocationCode,
+              duplicateStrategy,
+            }),
           },
-          credentials: "include",
-          body: JSON.stringify({
-            sourceShopId: id,
-            destinationShopId: transferDestinationShopId,
-            productIds: selectedProductIds,
-            copyPrice: copyTransferPrice,
-            copyAisleNumber: copyTransferAisle,
-            copyLocationCode: copyTransferLocationCode,
-            duplicateStrategy,
-          }),
+        );
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          setTransferSummary({ ...summary, failed: selectedProductIds.length - offset });
+          throw new Error(`${payload.error || `Transfer failed (${response.status})`}. ${summary.transferred} products transferred before stopping.`);
         }
-      );
-
-      const payload = await response.json().catch(() => ({}));
-
-      let summary;
-
-      if (response.ok) {
-        summary = {
-          transferred: Number(payload.transferred) || 0,
-          skipped: Number(payload.skipped) || 0,
-          failed: Number(payload.failed) || 0,
-        };
-      } else if (response.status === 404) {
-        // Compatibility fallback for older backend instances that don't yet expose /shop/transfer-products.
-        summary = await executeLegacyTransfer(authToken);
-      } else {
-        throw new Error(payload.error || `Transfer failed (${response.status})`);
+        summary.transferred += Number(payload.transferred) || 0;
+        summary.skipped += Number(payload.skipped) || 0;
+        summary.failed += Number(payload.failed) || 0;
       }
 
       setTransferSummary(summary);
       toast.success(`Transfer complete. Transferred: ${summary.transferred}, Skipped: ${summary.skipped}, Failed: ${summary.failed}`);
       silentRefetchProductsAtShop();
     } catch (error: any) {
-      console.error("Transfer products error:", error);
+      logger.error("Transfer products error:", error);
       toast.error(error.message || "Failed to transfer products");
     } finally {
       setIsTransferringProducts(false);
@@ -1158,13 +1111,13 @@ const ShopDetail = () => {
     };
 
     setIsBulkUpdating(true);
-    const authToken = localStorage.getItem("auth_token");
+    const authToken = getSessionToken();
 
     try {
       const results = await Promise.all(
         selectedProducts.map(async (product) => {
           const nextPrice = calculatePrice(Number(product.price));
-          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${id}/updateProductPrice`, {
+          const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${id}/updateProductPrice`, {
             method: "PUT",
             headers: {
               "Content-Type": "application/json",
@@ -1217,7 +1170,7 @@ const ShopDetail = () => {
         setIsSelectionMode(false);
       }
     } catch (error) {
-      console.error("Bulk price update error:", error);
+      logger.error("Bulk price update error:", error);
       toast.error("Bulk update failed. Please try again.");
     } finally {
       setIsBulkUpdating(false);
@@ -1227,8 +1180,8 @@ const ShopDetail = () => {
   // Handle out of stock toggle
   const handleOutOfStockToggle = async (productId: string, outOfStock: boolean) => {
     try {
-      const auth_token = localStorage.getItem('auth_token');
-      const response = await fetch(
+      const auth_token = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${id}/product/${productId}/stock`,
         {
           method: "PUT",
@@ -1249,7 +1202,7 @@ const ShopDetail = () => {
         toast.error("Failed to update stock status");
       }
     } catch (error) {
-      console.error("Error updating stock status:", error);
+      logger.error("Error updating stock status:", error);
       toast.error("Error updating stock status");
     }
   };
@@ -1257,8 +1210,8 @@ const ShopDetail = () => {
   // Handle remove product from shop
   const handleRemoveProduct = async (productId: string) => {
     try {
-      const auth_token = localStorage.getItem('auth_token');
-      const response = await fetch(
+      const auth_token = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${id}/product`,
         {
           method: "DELETE",
@@ -1278,7 +1231,7 @@ const ShopDetail = () => {
         toast.error("Failed to remove product from shop");
       }
     } catch (error) {
-      console.error("Error removing product:", error);
+      logger.error("Error removing product:", error);
       toast.error("Error removing product");
     }
   };
@@ -1888,7 +1841,7 @@ const ShopDetail = () => {
                     toast.success(`Barcode scanned: ${result}`);
                   }}
                   onError={(error) => {
-                    console.error("Scanner error:", error);
+                    logger.error("Scanner error:", error);
                     toast.error("Scanner error. Please try again.");
                   }}
                   height={200}
@@ -2355,7 +2308,7 @@ const ShopDetail = () => {
                         setAddProductImageFile(compressedFile);
                         setAddProductImage(URL.createObjectURL(compressedFile));
                       } catch (error) {
-                        console.error('Error compressing image:', error);
+                        logger.error('Error compressing image:', error);
                         setAddProductImageFile(file);
                         setAddProductImage(URL.createObjectURL(file));
                       }

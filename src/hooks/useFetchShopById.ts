@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 
 import { useState, useEffect } from "react";
 
@@ -10,8 +13,8 @@ const useFetchShopById = (shopId: string) => {
     const fetchShop = async () => {
       try {
         setLoading(true);
-        const auth_token =  localStorage.getItem('auth_token');
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/getshop/${shopId}`,{
+        const auth_token =  getSessionToken();
+        const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/getshop/${shopId}`,{
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -24,7 +27,7 @@ const useFetchShopById = (shopId: string) => {
         }
         const data = await response.json();
         setShop(data);
-        // console.log(data);
+        // logger.log(data);
       } catch (err: any) {
         setError(err.message || "An error occurred while fetching the shop.");
       } finally {

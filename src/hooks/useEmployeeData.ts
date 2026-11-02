@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useState, useEffect, useCallback } from "react";
 
 type ProductActivity = {
@@ -33,9 +36,9 @@ const useEmployeeData = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      const authToken = localStorage.getItem("auth_token");
+      const authToken = getSessionToken();
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/getallemploy`,{
+        const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/getallemploy`,{
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -53,8 +56,8 @@ const useEmployeeData = () => {
         setActivityData(activityData);
         setLoading(false);
       } catch (error) {
-        console.log("Can't fetch data");
-        console.error("Error fetching employee data:", error);
+        logger.log("Can't fetch data");
+        logger.error("Error fetching employee data:", error);
         setLoading(false);
       }
     };
@@ -64,7 +67,7 @@ const useEmployeeData = () => {
 
   const transformData = (data: any) => {
     if (!data.success || !Array.isArray(data.data)) {
-      console.warn("Invalid data format");
+      logger.warn("Invalid data format");
       return { employees: [], activityData: {} };
     }
 
@@ -93,8 +96,8 @@ const useEmployeeData = () => {
 
       activityData[employeeId] = activities;
     });
-    console.log(activityData);
-    console.log(employees);
+    logger.log(activityData);
+    logger.log(employees);
 
     return { employees, activityData };
   };

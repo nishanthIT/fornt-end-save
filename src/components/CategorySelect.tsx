@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import * as React from "react";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -68,7 +71,7 @@ export function CategorySelect({
         ? `${apiUrl}/categories/search?query=${encodeURIComponent(query)}`
         : `${apiUrl}/categories`;
       
-      const response = await fetch(url);
+      const response = await apiFetch(url);
       if (response.ok) {
         const data = await response.json();
         if (data.success && data.data) {
@@ -82,7 +85,7 @@ export function CategorySelect({
         name 
       })));
     } catch (error) {
-      console.error("Failed to fetch categories:", error);
+      logger.error("Failed to fetch categories:", error);
       // Use default categories as fallback
       setCategories(DEFAULT_CATEGORIES.map((name, index) => ({ 
         id: `default-${index}`, 
@@ -128,9 +131,9 @@ export function CategorySelect({
     
     try {
       const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api";
-      const authToken = localStorage.getItem("auth_token");
+      const authToken = getSessionToken();
       
-      const response = await fetch(`${apiUrl}/categories`, {
+      const response = await apiFetch(`${apiUrl}/categories`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -151,7 +154,7 @@ export function CategorySelect({
         handleSelect(searchQuery.trim());
       }
     } catch (error) {
-      console.error("Failed to create category:", error);
+      logger.error("Failed to create category:", error);
       // Use the name even if creation fails
       handleSelect(searchQuery.trim());
     }

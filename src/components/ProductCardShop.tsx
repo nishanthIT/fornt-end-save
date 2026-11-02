@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -82,10 +85,10 @@ export const ProductCardshop = ({
       offerExpiryDate: offerExpiryDateValue
     };
 
-    const authToken = localStorage.getItem("auth_token");
+    const authToken = getSessionToken();
     try {
       setUploading(true);
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addProductAtShopifExistAtProduct`, {
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addProductAtShopifExistAtProduct`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -114,7 +117,7 @@ export const ProductCardshop = ({
         toast.warning(`Error: ${result.error}`);
       }
     } catch (err) {
-      console.log("Error:", err);
+      logger.log("Error:", err);
       toast.warning("An error occurred. Please try again later");
     }
 

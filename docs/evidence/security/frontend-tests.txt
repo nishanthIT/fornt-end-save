@@ -1,0 +1,18 @@
+✔ reported chats shows separate reporter and subject identities, evidence, explanation and status without executing message HTML (449.312963ms)
+✔ an empty queue is explicit and offers filtering, pagination and separate restriction and job sections (2.170811ms)
+✔ security view displays metrics, investigation evidence and escaped attacker-controlled content (474.815784ms)
+✔ filter values match backend allowlists and controls start locked (2.713155ms)
+✔ session tokens never persist and legacy browser credentials are removed (0.6082ms)
+✔ fetch includes cookies only for configured API origin and path (0.55378ms)
+✔ Axios bearer injection is scoped to the configured API (1.572968ms)
+✔ log redaction strips credentials and Axios request payloads (0.309939ms)
+✔ cookie-only reload omits synthetic null bearer; actual invalid bearer is preserved for rejection (0.530145ms)
+✔ management pagination loads bounded pages and stops on a denied page (0.558079ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1284.571087

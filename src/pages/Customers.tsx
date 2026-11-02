@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,7 +21,7 @@ import SubscriptionInfoCard from "@/components/SubscriptionInfoCard";
 import { API_CONFIG, getAdminUrl, getAuthUrl } from "@/config/api";
 
 const authHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem("auth_token");
+  const token = getSessionToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
@@ -84,7 +87,7 @@ const Customers = () => {
 
   const fetchCustomers = async () => {
     try {
-      const response = await fetch(getAdminUrl(API_CONFIG.ADMIN.CUSTOMERS), { headers: authHeaders() });
+      const response = await apiFetch(getAdminUrl(API_CONFIG.ADMIN.CUSTOMERS), { headers: authHeaders() });
       const data: ApiResponse = await response.json();
       
       if (data.success) {
@@ -94,7 +97,7 @@ const Customers = () => {
         toast.error('Failed to fetch customers');
       }
     } catch (error) {
-      console.error('Error fetching customers:', error);
+      logger.error('Error fetching customers:', error);
       toast.error('Failed to fetch customers');
     } finally {
       setLoading(false);
@@ -133,7 +136,7 @@ const Customers = () => {
 
     setDeletingCustomerId(id);
     try {
-      const response = await fetch(getAdminUrl(API_CONFIG.ADMIN.DELETE_CUSTOMER(id)), {
+      const response = await apiFetch(getAdminUrl(API_CONFIG.ADMIN.DELETE_CUSTOMER(id)), {
         method: 'DELETE',
         headers: authHeaders(),
       });
@@ -147,7 +150,7 @@ const Customers = () => {
         toast.error(data?.error || data?.message || 'Failed to delete customer');
       }
     } catch (error) {
-      console.error('Error deleting customer:', error);
+      logger.error('Error deleting customer:', error);
       toast.error('Failed to delete customer');
     } finally {
       setDeletingCustomerId(null);
@@ -165,7 +168,7 @@ const Customers = () => {
     
     try {
       const endDate = new Date(Date.now() + selectedDuration * 24 * 60 * 60 * 1000);
-      const response = await fetch(getAdminUrl(API_CONFIG.ADMIN.CUSTOMER_SUBSCRIPTION(upgradingCustomerId)), {
+      const response = await apiFetch(getAdminUrl(API_CONFIG.ADMIN.CUSTOMER_SUBSCRIPTION(upgradingCustomerId)), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -186,14 +189,14 @@ const Customers = () => {
         toast.error('Failed to upgrade customer');
       }
     } catch (error) {
-      console.error('Error upgrading customer:', error);
+      logger.error('Error upgrading customer:', error);
       toast.error('Failed to upgrade customer');
     }
   };
 
   const handleExtendTrial = async (customerId: number) => {
     try {
-      const response = await fetch(getAdminUrl(API_CONFIG.ADMIN.CUSTOMER_SUBSCRIPTION(customerId)), {
+      const response = await apiFetch(getAdminUrl(API_CONFIG.ADMIN.CUSTOMER_SUBSCRIPTION(customerId)), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -212,14 +215,14 @@ const Customers = () => {
         toast.error('Failed to extend trial');
       }
     } catch (error) {
-      console.error('Error extending trial:', error);
+      logger.error('Error extending trial:', error);
       toast.error('Failed to extend trial');
     }
   };
 
   const processExpiredTrials = async () => {
     try {
-      const response = await fetch(getAdminUrl(API_CONFIG.ADMIN.PROCESS_EXPIRED_TRIALS), {
+      const response = await apiFetch(getAdminUrl(API_CONFIG.ADMIN.PROCESS_EXPIRED_TRIALS), {
         method: 'POST',
         headers: authHeaders(),
       });
@@ -233,7 +236,7 @@ const Customers = () => {
         toast.error('Failed to process expired trials');
       }
     } catch (error) {
-      console.error('Error processing expired trials:', error);
+      logger.error('Error processing expired trials:', error);
       toast.error('Failed to process expired trials');
     }
   };
@@ -245,7 +248,7 @@ const Customers = () => {
     }
 
     try {
-      const response = await fetch(getAuthUrl(API_CONFIG.AUTH.REGISTER), {
+      const response = await apiFetch(getAuthUrl(API_CONFIG.AUTH.REGISTER), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -269,7 +272,7 @@ const Customers = () => {
         toast.error(data.error || "Failed to add customer");
       }
     } catch (error) {
-      console.error('Error adding customer:', error);
+      logger.error('Error adding customer:', error);
       toast.error("Failed to add customer");
     }
   };

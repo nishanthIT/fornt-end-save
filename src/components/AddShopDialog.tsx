@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useState } from "react";
 import {
   Dialog,
@@ -30,9 +33,9 @@ export const AddShopDialog = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const authToken = localStorage.getItem("auth_token");
+    const authToken = getSessionToken();
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addShop`, {
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/addShop`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -57,7 +60,7 @@ export const AddShopDialog = ({
         alert("Failed to add shop. Please try again.");
       }
     } catch (error) {
-      console.error("Error:", error);
+      logger.error("Error:", error);
       alert("Something went wrong. Please try again.");
     } finally {
       setLoading(false);

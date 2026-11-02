@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -79,8 +82,8 @@ export const BundlePromotionDialog = ({
   const fetchPromotions = async () => {
     setLoading(true);
     try {
-      const auth_token = localStorage.getItem('auth_token');
-      const response = await fetch(
+      const auth_token = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${shopId}/bundle-promotions`,
         {
           headers: {
@@ -96,7 +99,7 @@ export const BundlePromotionDialog = ({
         setPromotions(data.data || []);
       }
     } catch (error) {
-      console.error("Error fetching bundle promotions:", error);
+      logger.error("Error fetching bundle promotions:", error);
     } finally {
       setLoading(false);
     }
@@ -120,8 +123,8 @@ export const BundlePromotionDialog = ({
     else setSearchingGet(true);
 
     try {
-      const auth_token = localStorage.getItem('auth_token');
-      const response = await fetch(
+      const auth_token = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/products/search?q=${encodeURIComponent(query)}&limit=10`,
         {
           headers: {
@@ -140,7 +143,7 @@ export const BundlePromotionDialog = ({
         else setGetSearchResults(products.slice(0, 10));
       }
     } catch (error) {
-      console.error("Error searching products:", error);
+      logger.error("Error searching products:", error);
     } finally {
       if (type === 'buy') setSearchingBuy(false);
       else setSearchingGet(false);
@@ -202,8 +205,8 @@ export const BundlePromotionDialog = ({
   // Handle barcode scan
   const handleBarcodeScan = async (barcode: string, type: 'buy' | 'get') => {
     try {
-      const auth_token = localStorage.getItem('auth_token');
-      const response = await fetch(
+      const auth_token = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/products/barcode/${barcode}`,
         {
           headers: {
@@ -223,7 +226,7 @@ export const BundlePromotionDialog = ({
         toast.error("Product not found");
       }
     } catch (error) {
-      console.error("Error fetching product by barcode:", error);
+      logger.error("Error fetching product by barcode:", error);
       toast.error("Error scanning barcode");
     }
     
@@ -248,7 +251,7 @@ export const BundlePromotionDialog = ({
 
     setLoading(true);
     try {
-      const auth_token = localStorage.getItem('auth_token');
+      const auth_token = getSessionToken();
       const requestBody = {
         shopId,
         name,
@@ -265,9 +268,9 @@ export const BundlePromotionDialog = ({
           quantity: item.quantity
         }))
       };
-      console.log("Creating bundle promotion with:", requestBody);
+      logger.log("Creating bundle promotion with:", requestBody);
       
-      const response = await fetch(
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${shopId}/bundle-promotions`,
         {
           method: "POST",
@@ -288,11 +291,11 @@ export const BundlePromotionDialog = ({
         onPromotionCreated?.();
       } else {
         const error = await response.json();
-        console.error("Bundle promotion error response:", error);
+        logger.error("Bundle promotion error response:", error);
         toast.error(error.error || "Failed to create promotion");
       }
     } catch (error) {
-      console.error("Error creating bundle promotion:", error);
+      logger.error("Error creating bundle promotion:", error);
       toast.error("Error creating promotion: " + (error as Error).message);
     } finally {
       setLoading(false);
@@ -304,8 +307,8 @@ export const BundlePromotionDialog = ({
     if (!confirm("Are you sure you want to delete this bundle promotion?")) return;
 
     try {
-      const auth_token = localStorage.getItem('auth_token');
-      const response = await fetch(
+      const auth_token = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/bundle-promotions/${promotionId}`,
         {
           method: "DELETE",
@@ -324,7 +327,7 @@ export const BundlePromotionDialog = ({
         toast.error("Failed to delete promotion");
       }
     } catch (error) {
-      console.error("Error deleting promotion:", error);
+      logger.error("Error deleting promotion:", error);
       toast.error("Error deleting promotion");
     }
   };

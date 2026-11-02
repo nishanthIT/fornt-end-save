@@ -1,3 +1,5 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { format } from "date-fns";
@@ -65,8 +67,8 @@ const CustomerDetails = () => {
     const load = async () => {
       setLoading(true);
       try {
-        const token = localStorage.getItem("auth_token");
-        const response = await fetch(getAdminUrl(API_CONFIG.ADMIN.CUSTOMER_EMPLOYEES(customerId as string)), {
+        const token = getSessionToken();
+        const response = await apiFetch(getAdminUrl(API_CONFIG.ADMIN.CUSTOMER_EMPLOYEES(customerId as string)), {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         const body = await response.json().catch(() => null);

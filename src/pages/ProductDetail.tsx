@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 
 
 
@@ -83,8 +86,8 @@ const ProductDetail = () => {
           ? `${baseUrl}/getProductByBarcode/${id}`
           : `${baseUrl}/getProductById/${id}`;
 
-        const authToken = localStorage.getItem("auth_token");
-        const response = await fetch(endpoint,
+        const authToken = getSessionToken();
+        const response = await apiFetch(endpoint,
           {
             method: "GET",
             headers: {
@@ -110,7 +113,7 @@ const ProductDetail = () => {
 
         setProduct(productData);
       } catch (error) {
-        console.error("Error fetching product:", error);
+        logger.error("Error fetching product:", error);
         setError(error.message);
         toast({
           title: "Error",
@@ -125,7 +128,7 @@ const ProductDetail = () => {
     fetchProduct();
   }, [id, isBarcode, toast]);
 
-  console.log(product);
+  logger.log(product);
   const form = useForm({
     resolver: zodResolver(productSchema),
     defaultValues: {
@@ -244,7 +247,7 @@ const ProductDetail = () => {
           description: `Image compressed from ${(file.size / 1024 / 1024).toFixed(2)}MB to ${(compressedFile.size / 1024 / 1024).toFixed(2)}MB`,
         });
       } catch (error) {
-        console.error('Error compressing image:', error);
+        logger.error('Error compressing image:', error);
         toast({
           title: "Error",
           description: "Failed to process image. Using original.",
@@ -334,9 +337,9 @@ const ProductDetail = () => {
       if (selectedImage) {
         formData.append("image", selectedImage);
       }
-      const authToken = localStorage.getItem("auth_token");
+      const authToken = getSessionToken();
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/editProduct/${product.id}`, {
+      const response = await apiFetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/editProduct/${product.id}`, {
         method: "PUT",
         body: formData,
         headers: {
@@ -365,7 +368,7 @@ const ProductDetail = () => {
       if (uploadingToast) sonnerToast.dismiss(uploadingToast);
       sonnerToast.success("Product updated successfully!");
     } catch (error) {
-      console.error("Error updating product:", error);
+      logger.error("Error updating product:", error);
       if (uploadingToast) sonnerToast.dismiss(uploadingToast);
       sonnerToast.error(error.message || "Failed to update product");
     } finally {
@@ -379,8 +382,8 @@ const ProductDetail = () => {
     
     setIsDeleting(true);
     try {
-      const authToken = localStorage.getItem("auth_token");
-      const response = await fetch(
+      const authToken = getSessionToken();
+      const response = await apiFetch(
         `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/deleteProduct/${product.id}`,
         {
           method: "DELETE",
@@ -401,7 +404,7 @@ const ProductDetail = () => {
       setIsDeleteDialogOpen(false);
       navigate("/products");
     } catch (error) {
-      console.error("Error deleting product:", error);
+      logger.error("Error deleting product:", error);
       sonnerToast.error(error.message || "Failed to delete product");
     } finally {
       setIsDeleting(false);

@@ -1,4 +1,6 @@
+import { getSessionToken } from "@/utils/sessionToken";
 import axios from "axios";
+import { isConfiguredApiUrl } from './apiFetch';
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api",
@@ -8,14 +10,11 @@ const api = axios.create({
 // Add request interceptor to include the token in headers
 api.interceptors.request.use(
   (config) => {
-    let token = localStorage.getItem("auth_token");
+    const token = getSessionToken();
 
-    if (!token) {
-      // Try fetching from cookies if applicable (only works for non-httpOnly cookies)
-      token = document.cookie.split("; ").find(row => row.startsWith("auth_token="))?.split("=")[1];
-    }
 
-    if (token) {
+    const url = new URL(config.url?.replace(/^\/(?!\/)/, '') || '', `${config.baseURL?.replace(/\/$/, '')}/`).href;
+    if (token && isConfiguredApiUrl(url)) {
       config.headers.Authorization = `Bearer ${token}`;
     }
 

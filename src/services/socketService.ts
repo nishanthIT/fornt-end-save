@@ -1,33 +1,35 @@
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 import { io, Socket } from 'socket.io-client';
 
 class SocketService {
   private socket: Socket | null = null;
   private isConnected = false;
 
-  connect(serverUrl: string = import.meta.env.VITE_API_BASE_URL?.replace('/api', '') || 'http://localhost:3000') {
-    if (this.socket?.connected) {
-      return;
-    }
+  connect(serverUrl: string = import.meta.env.VITE_API_BASE_URL?.replace(/\/api\/?$/, '') || 'http://localhost:3000') {
+    // Share an in-flight/reconnecting connection; duplicate sockets multiply
+    // event delivery and can consume the user's connection quota.
+    if (this.socket) return this.socket;
 
     this.socket = io(serverUrl, {
       withCredentials: true,
       transports: ['websocket', 'polling'],
       // The server only joins authenticated sockets to private user/chat rooms.
-      auth: { token: localStorage.getItem('auth_token') }
+      auth: { token: getSessionToken() }
     });
 
     this.socket.on('connect', () => {
-      console.log('Connected to server:', this.socket?.id);
+      logger.log('Connected to server:', this.socket?.id);
       this.isConnected = true;
     });
 
     this.socket.on('disconnect', () => {
-      console.log('Disconnected from server');
+      logger.log('Disconnected from server');
       this.isConnected = false;
     });
 
     this.socket.on('connect_error', (error) => {
-      console.error('Connection error:', error);
+      logger.error('Connection error:', error);
     });
 
     return this.socket;

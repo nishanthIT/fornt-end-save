@@ -1,3 +1,6 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { logger } from "@/utils/logger";
+import { getSessionToken } from "@/utils/sessionToken";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 
@@ -48,7 +51,7 @@ const useFetchProductsAtShop = (
       if (!silent) {
         setLoading(true);
       }
-      const auth_token = localStorage.getItem('auth_token');
+      const auth_token = getSessionToken();
       
       // Build query parameters
       const queryParams = new URLSearchParams();
@@ -61,7 +64,7 @@ const useFetchProductsAtShop = (
       const queryString = queryParams.toString();
       const url = `${import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"}/shop/${shopId}/products${queryString ? `?${queryString}` : ''}`;
       
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -98,7 +101,7 @@ const useFetchProductsAtShop = (
       
       setError(null);
     } catch (err: any) {
-      console.error("Error fetching products:", err);
+      logger.error("Error fetching products:", err);
       setError(err.message);
       setProducts([]);
     } finally {

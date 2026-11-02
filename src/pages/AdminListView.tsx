@@ -1,3 +1,5 @@
+import { apiFetch } from "@/utils/apiFetch";
+import { getSessionToken } from "@/utils/sessionToken";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { format } from "date-fns";
@@ -36,8 +38,8 @@ const AdminListView = () => {
 
   useEffect(() => {
     const load = async () => {
-      const token = localStorage.getItem("auth_token");
-      const response = await fetch(getAdminUrl(API_CONFIG.ADMIN.LIST(listId as string)), {
+      const token = getSessionToken();
+      const response = await apiFetch(getAdminUrl(API_CONFIG.ADMIN.LIST(listId as string)), {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       }).catch(() => null);
       const body = await response?.json().catch(() => null);
