@@ -75,9 +75,7 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <div className="min-h-screen">
-              <Navbar />
-              <main className="pt-16">
+            <AppLayout>
                 <AccountSecurityNotice />
                 <Routes>
                 <Route path="/products/unused" element={<ProtectedRoute adminOnly><Suspense fallback={<p className="p-6">Loading unused products…</p>}><UnusedProducts /></Suspense></ProtectedRoute>} />
@@ -190,13 +188,24 @@ const App = () => (
                   </ProtectedRoute>
                 } />
               </Routes>
-              </main>
-            </div>
+            </AppLayout>
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>
     </ThemeProvider>
   </QueryClientProvider>
 );
+
+function AppLayout({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  return (
+    <div className="min-h-screen">
+      <Navbar />
+      <main className={user ? "pt-16 lg:ml-64 lg:min-w-0 lg:pt-0" : "pt-16"}>
+        {children}
+      </main>
+    </div>
+  );
+}
 
 export default App;

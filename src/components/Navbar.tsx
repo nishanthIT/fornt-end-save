@@ -101,8 +101,8 @@
 //   );
 // };
 
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Grid, Box, Users, Store, Menu, UserCircle, LogOut, AlertTriangle, Image, Newspaper, MonitorPlay, ListTree, ShieldCheck } from "lucide-react";
@@ -112,7 +112,18 @@ export const Navbar = () => {
   const [open, setOpen] = useState(false);
   const { user, logout, can } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const isAdmin = user?.userType === "ADMIN";
+
+  // A mobile drawer must not cover the sidebar after widening the window.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeDrawerOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setOpen(false);
+    };
+    desktop.addEventListener("change", closeDrawerOnDesktop);
+    return () => desktop.removeEventListener("change", closeDrawerOnDesktop);
+  }, []);
 
   // Mirrors the API's company permissions; hiding items is convenience only.
   const navItems = [
@@ -140,26 +151,51 @@ export const Navbar = () => {
     navigate("/login");
   };
 
-  const NavContent = () => (
-    <div className="flex flex-col space-y-3 md:flex-row md:space-y-0 md:gap-2 md:flex-wrap">
-      {navItems.map((item) => (
-        <Link
-          key={item.label}
-          to={item.path}
-          className="flex items-center gap-2 px-2 py-1.5 text-xs font-medium navbar-responsive-text hover:bg-gray-100 rounded-md transition-colors duration-200 dark:hover:bg-gray-800 lg:hover:bg-gray-100 lg:hover:bg-opacity-20 whitespace-nowrap"
-          onClick={() => setOpen(false)}
-        >
-          <item.icon className="h-4 w-4" />
-          <span className="md:inline">{item.label}</span>
-        </Link>
-      ))}
-    </div>
-  );
+  // Use the most specific section so Products and Unused Products never both
+  // appear selected. Detail URLs retain their parent section's highlight.
+  const activePath = pathname.startsWith("/product/") ? "/products"
+    : pathname.startsWith("/shop/") ? "/shops"
+    : navItems.filter(item => pathname === item.path || (item.path !== "/" && pathname.startsWith(`${item.path}/`)))
+      .sort((a, b) => b.path.length - a.path.length)[0]?.path;
 
   if (!user) return null;
 
   return (
-    <nav className="fixed top-0 left-0 right-0 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-50 shadow-sm">
+    <>
+    <aside aria-label="Desktop navigation" className="fixed inset-y-0 left-0 z-40 hidden h-dvh w-64 flex-col border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 lg:flex">
+      <Link to={isAdmin ? "/" : "/employee-dashboard"} className="flex shrink-0 items-center gap-3 border-b border-gray-200 px-5 py-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:border-gray-800">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900" aria-hidden="true">
+          <Grid className="h-5 w-5" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-lg font-bold text-gray-900 dark:text-white">Paymi</span>
+          <span className="block text-xs text-gray-500 dark:text-gray-400">{isAdmin ? "Admin Dashboard" : "Company Staff Dashboard"}</span>
+        </span>
+      </Link>
+      <nav aria-label="Main navigation" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4">
+        {navItems.map(item => (
+          <Link
+            key={item.path}
+            to={item.path}
+            aria-current={activePath === item.path ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${activePath === item.path
+              ? "bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900"
+              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"}`}
+          >
+            <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">{item.label}</span>
+          </Link>
+        ))}
+      </nav>
+      <div className="shrink-0 border-t border-gray-200 p-3 dark:border-gray-800">
+        <p className="truncate px-3 pb-2 text-xs text-gray-500 dark:text-gray-400" title={user.email}>{user.email}</p>
+        <Button variant="ghost" onClick={handleLogout} className="w-full justify-start gap-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          Logout
+        </Button>
+      </div>
+    </aside>
+    <nav className="fixed top-0 left-0 right-0 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-50 shadow-sm lg:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo/Brand */}
@@ -178,24 +214,8 @@ export const Navbar = () => {
             </Link>
           </div>
 
-          {/* Desktop Navigation */}
-          <div className="hidden lg:flex lg:items-center lg:flex-1 lg:justify-center lg:px-4 overflow-x-auto">
-            <NavContent />
-          </div>
-
           {/* Right side buttons */}
           <div className="flex items-center space-x-2">
-            {/* Logout Button - Desktop only */}
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={handleLogout}
-              className="hidden lg:flex hover:bg-gray-100 hover:bg-opacity-20"
-              style={{ color: '#ffffff' }}
-            >
-              <LogOut className="h-5 w-5" style={{ color: '#ffffff' }} />
-            </Button>
-
             {/* Mobile Navigation */}
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild className="lg:hidden">
@@ -251,5 +271,6 @@ export const Navbar = () => {
         </div>
       </div>
     </nav>
+    </>
   );
 };
