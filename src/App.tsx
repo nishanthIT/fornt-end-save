@@ -1,4 +1,6 @@
 import SecurityCenter from "./pages/SecurityCenter";
+import AccountSecurityNotice from './features/security/AccountSecurityNotice';
+import SupplierScraping from "./pages/SupplierScraping";
 import Moderation from "./pages/Moderation";
 import Supermarkets from "./pages/Supermarkets";
 
@@ -30,6 +32,9 @@ import ItemsInUserList from "./pages/ItemsInUserList";
 import CustomerDetails from "./pages/CustomerDetails";
 import AdminListView from "./pages/AdminListView";
 import type { CompanyPermission } from "./contexts/AuthContext";
+import { lazy, Suspense } from 'react';
+
+const UnusedProducts = lazy(() => import('./pages/UnusedProducts'));
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -37,11 +42,13 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false 
 const ProtectedRoute = ({
   children,
   permission,
+  anyPermission,
   adminOnly,
   staffOnly,
 }: {
   children: React.ReactNode;
   permission?: CompanyPermission;
+  anyPermission?: CompanyPermission[];
   adminOnly?: boolean;
   staffOnly?: boolean;
 }) => {
@@ -55,6 +62,7 @@ const ProtectedRoute = ({
   if (adminOnly && user.userType !== "ADMIN") return <Navigate to={home} />;
   if (staffOnly && user.userType === "ADMIN") return <Navigate to="/" />;
   if (permission && !can(permission)) return <Navigate to={home} />;
+  if (anyPermission && !anyPermission.some(can)) return <Navigate to={home} />;
 
   return <>{children}</>;
 };
@@ -70,7 +78,10 @@ const App = () => (
             <div className="min-h-screen">
               <Navbar />
               <main className="pt-16">
+                <AccountSecurityNotice />
                 <Routes>
+                <Route path="/products/unused" element={<ProtectedRoute adminOnly><Suspense fallback={<p className="p-6">Loading unused products…</p>}><UnusedProducts /></Suspense></ProtectedRoute>} />
+                <Route path="/supplier-scraping" element={<ProtectedRoute adminOnly><SupplierScraping /></ProtectedRoute>} />
                 <Route path="/security" element={<ProtectedRoute adminOnly><SecurityCenter /></ProtectedRoute>} />
                 <Route path="/moderation" element={<ProtectedRoute adminOnly><Moderation /></ProtectedRoute>} />
                 <Route path="/login" element={<Login />} />
@@ -137,7 +148,7 @@ const App = () => (
 
                 {/* Catalog & wholesale shops */}
                 <Route path="/products" element={
-                  <ProtectedRoute permission="catalog.read">
+                  <ProtectedRoute anyPermission={["catalog.read", "new_products.manage"]}>
                     <Products />
                   </ProtectedRoute>
                 } />

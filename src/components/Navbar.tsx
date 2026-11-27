@@ -119,7 +119,8 @@ export const Navbar = () => {
     isAdmin
       ? { icon: Grid, label: "Dashboard", path: "/" }
       : { icon: Grid, label: "Dashboard", path: "/employee-dashboard" },
-    can("catalog.read") && { icon: Box, label: "Products", path: "/products" },
+    (can("catalog.read") || can("new_products.manage")) && { icon: Box, label: "Products", path: "/products" },
+    isAdmin && { icon: Box, label: "Unused Products", path: "/products/unused" },
     can("shops.manage") && { icon: Store, label: "Cash & Carry", path: "/shops" },
     can("customers.view") && { icon: Store, label: "Customer Supermarkets", path: "/supermarkets" },
     can("customers.view") && { icon: Users, label: "Customers", path: "/customers" },
@@ -127,6 +128,7 @@ export const Navbar = () => {
     can("list_items.manage") && { icon: ListTree, label: "Items in User List", path: "/items-in-user-list" },
     can("price_reports.review") && { icon: AlertTriangle, label: "Price Corrections", path: "/price-corrections" },
     isAdmin && { icon: ShieldCheck, label: "Security Center", path: "/security" },
+    isAdmin && { icon: Store, label: "Supplier Scraping", path: "/supplier-scraping" },
     isAdmin && { icon: AlertTriangle, label: "Reported Chats", path: "/moderation" },
     isAdmin && { icon: Image, label: "Promotions", path: "/promotions" },
     isAdmin && { icon: MonitorPlay, label: "Advertisements", path: "/advertisements" },

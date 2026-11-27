@@ -12,6 +12,7 @@ import axios from "axios";
 export type CompanyPermission =
   | "catalog.read"
   | "catalog.write"
+  | "new_products.manage"
   | "shops.manage"
   | "list_items.manage"
   | "price_reports.review"

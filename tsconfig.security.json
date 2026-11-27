@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.app.json",
+  "include": ["src/vite-env.d.ts", "src/pages/SecurityCenter.tsx", "src/features/security/**/*.ts", "src/features/security/**/*.tsx"]
+}

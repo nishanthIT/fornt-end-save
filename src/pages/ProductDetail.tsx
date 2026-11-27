@@ -698,7 +698,7 @@ const ProductDetail = () => {
                         Delete Product
                       </DialogTitle>
                       <DialogDescription>
-                        Are you sure you want to delete <strong>{product?.title}</strong>? This action cannot be undone and will remove this product from all shops and customer lists.
+                        Delete <strong>{product?.title}</strong> from the catalog and device caches? This action cannot be undone. Products referenced by shopping lists or retained business records are protected and cannot be deleted. Device caches update during their next synchronization.
                       </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="gap-2 sm:gap-0">

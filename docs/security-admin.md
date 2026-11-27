@@ -1,5 +1,25 @@
 # Admin security implementation and verification
 
+## Contextual Security Center update — 18 November 2026
+
+The existing `/security` page now uses grouped incidents and persistent account enforcement from the contextual security APIs. Its seven views cover Overview, Threat Detection, Anti-Scraping, Blocked Accounts, Investigations, Account Security and Settings. Real daily trends, active-account counts, analysis queue health and cleanup status come from the backend; missing metrics remain unavailable rather than becoming invented zeroes.
+
+Investigations expose weighted signals, measured extraction, account warning acknowledgments, related incidents and administrator decisions. Client addresses remain masked until an administrator reauthenticates and records a reason to reveal one. Review, warning, block, unblock, warning-reset and policy changes require backend authorization and confirmation in the interface. Risk labels and colors use the stored backend severity, so configurable thresholds cannot disagree with hardcoded display thresholds.
+
+The page refreshes every 15 seconds and on authenticated administrator socket events. Ordinary signed-in customer and employee screens also show current account warnings, an acknowledgment action and the support review link. Settings begin in monitor mode and keep ten-day ordinary telemetry retention fixed; permanent blocks have their own lifecycle. Legacy restrictions, scoped exceptions, session revocation and the immutable audit trail remain available under advanced controls.
+
+Current checks:
+
+- `npm run test:security`: **12 passed, 0 failed**, including safe rendering, real metrics, configured severity, bounded scores, validated policy changes, cookie/bearer behavior and request scoping.
+- `npx tsc --noEmit -p tsconfig.security.json`: passed for the Security Center and its dependencies, including the monitoring health panel.
+- `npm run build`: passed; the existing large-bundle warning remains (approximately 1.61 MB before compression).
+- `npx tsc --noEmit -p tsconfig.app.json`: still reports **28 errors** in the previously affected `AddProduct.tsx`, `Chat.tsx` and `Shops.tsx` pages. No Security Center diagnostics were reported.
+- Interactive browser/device QA has not been completed; no browser was available through the supported browser tools. Build and render checks do not substitute for that review.
+
+Deploy the contextual backend migration and APIs before this admin build. The complete migration, detection, retention and rollout notes are in the [contextual Security Center report](../../product-A-backend/docs/contextual-security-center.md). No production deployment is represented by these frontend checks. The October evidence below remains historical; its event-count UI, ten-second polling and dependency-scan results are not a description of the current contextual release.
+
+## Historical verification — October 2026
+
 Verified locally on 29 October 2026. No production deployment or credential rotation was performed.
 
 ## Implemented

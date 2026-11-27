@@ -26,8 +26,13 @@ import { OptimizedScanner } from "@/components/OptimizedScanner";
 import { TopLoadingBar } from "@/components/TopLoadingBar";
 import { toast } from "sonner";
 import { CategorySelect } from "@/components/CategorySelect";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Products = () => {
+  const { can, user } = useAuth();
+  const canManageNewProducts = can("new_products.manage");
+  const canReadCatalog = can("catalog.read");
+  const canWriteCatalog = can("catalog.write");
   // Use search params for persistent filters
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -104,9 +109,12 @@ const Products = () => {
   const [quickAddLoading, setQuickAddLoading] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pendingRequestRef = useRef(0);
   const navigate = useNavigate();
 
   const fetchPendingProducts = useCallback(async () => {
+    if (!canManageNewProducts) return;
+    const requestId = ++pendingRequestRef.current;
     setPendingLoading(true);
     setPendingError(null);
     try {
@@ -126,6 +134,7 @@ const Products = () => {
       }
 
       const data = await response.json();
+      if (requestId !== pendingRequestRef.current) return;
       const pendingList = Array.isArray(data)
         ? data
         : Array.isArray(data?.data)
@@ -138,17 +147,29 @@ const Products = () => {
 
       setPendingProducts(pendingList);
     } catch (error) {
+      if (requestId !== pendingRequestRef.current) return;
       logger.error('Error fetching pending products:', error);
       setPendingProducts([]);
       setPendingError(error instanceof Error ? error.message : 'Failed to load pending products');
     } finally {
-      setPendingLoading(false);
+      if (requestId === pendingRequestRef.current) setPendingLoading(false);
     }
-  }, []);
+  }, [canManageNewProducts]);
 
   useEffect(() => {
-    fetchPendingProducts();
-  }, [fetchPendingProducts]);
+    if (canManageNewProducts) {
+      fetchPendingProducts();
+    } else {
+      setIsPendingDialogOpen(false);
+      setPendingProducts([]);
+      setAddedProducts([]);
+      setPendingEdits({});
+      setSelectedPendingId(null);
+      setPendingError(null);
+      setPendingLoading(false);
+    }
+    return () => { ++pendingRequestRef.current; };
+  }, [canManageNewProducts, fetchPendingProducts]);
 
   useEffect(() => {
     if (isPendingDialogOpen) {
@@ -157,6 +178,7 @@ const Products = () => {
   }, [isPendingDialogOpen, fetchPendingProducts]);
 
   const approvePendingProduct = async (product: any) => {
+    if (!canManageNewProducts) return;
     const productId = product.id as string;
     if (approvingPendingId) return;
     setApprovingPendingId(productId);
@@ -224,6 +246,7 @@ const Products = () => {
   };
 
   const updatePendingEdit = (productId: string, field: string, value: string) => {
+    if (!canManageNewProducts) return;
     setPendingEdits((prev) => ({
       ...prev,
       [productId]: {
@@ -234,6 +257,7 @@ const Products = () => {
   };
 
   const togglePendingDetails = (productId: string) => {
+    if (!canManageNewProducts) return;
     setSelectedPendingId((prev) => (prev === productId ? null : productId));
   };
 
@@ -319,6 +343,7 @@ const Products = () => {
 
   // Fetch available categories for filter dropdown
   useEffect(() => {
+    if (!canReadCatalog && !canManageNewProducts) return;
     const fetchProductFilters = async () => {
       try {
         const auth_token = getSessionToken();
@@ -343,14 +368,15 @@ const Products = () => {
     };
     
     fetchProductFilters();
-  }, []);
+  }, [canReadCatalog, canManageNewProducts]);
 
   // Updated hook to use filters and pagination
   const { products, loading, error, pagination, refetch } = useFetchProducts(
     searchQuery, 
     filters, 
     currentPage, 
-    itemsPerPage
+    itemsPerPage,
+    canReadCatalog
   );
 
   // Handle scanning for navigation - now searches DB and shows results
@@ -654,18 +680,19 @@ const Products = () => {
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 text-gray-900 dark:text-white">Products</h1>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Browse and manage your product inventory
+              {canReadCatalog ? 'Browse and manage your product inventory' : 'Review customer-submitted products and add them to the database'}
             </p>
           </div>
 
           {/* Add Product Modal */}
           <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setIsPendingDialogOpen(true)}>
+          {user?.userType === 'ADMIN' && <Button variant="outline" size="sm" onClick={() => navigate('/products/unused')}>Unused products</Button>}
+          {canManageNewProducts && <Button variant="outline" size="sm" onClick={() => setIsPendingDialogOpen(true)}>
             <ClipboardCheck className="mr-2 h-4 w-4" />
             New Products ({pendingProducts.length})
-          </Button>
+          </Button>}
 
-          <Dialog>
+          {canWriteCatalog && <Dialog>
             <DialogTrigger asChild>
               <Button className="w-full md:w-auto">
                 <PlusCircle className="mr-2 h-4 w-4" />
@@ -815,11 +842,12 @@ const Products = () => {
                 </DialogClose>
               </div>
             </DialogContent>
-          </Dialog>
+          </Dialog>}
           </div>
         </div>
 
         {/* Search Bar with Barcode Scanner and Filter */}
+        {canReadCatalog && <>
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
           <div className="relative flex-grow">
             <Search className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
@@ -941,6 +969,7 @@ const Products = () => {
             Showing {((currentPage - 1) * pagination.limit) + 1} to {Math.min(currentPage * pagination.limit, pagination.total)} of {pagination.total} products
           </div>
         )}
+        </>}
       </div>
 
       {/* Barcode Scanner Modal for Navigation */}
@@ -1102,7 +1131,7 @@ const Products = () => {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isPendingDialogOpen} onOpenChange={setIsPendingDialogOpen}>
+      {canManageNewProducts && <Dialog open={isPendingDialogOpen} onOpenChange={setIsPendingDialogOpen}>
         <DialogContent className="w-[95vw] max-w-2xl mx-auto">
           <DialogHeader>
             <DialogTitle>New Products From Scanner</DialogTitle>
@@ -1242,7 +1271,7 @@ const Products = () => {
             )}
           </div>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
 
       <Dialog open={isQuickAddDialogOpen} onOpenChange={setIsQuickAddDialogOpen}>
         <DialogContent className="w-[95vw] max-w-md mx-auto">

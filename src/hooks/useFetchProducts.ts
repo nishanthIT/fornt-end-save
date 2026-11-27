@@ -13,7 +13,7 @@ interface Filters {
   category?: string;
 }
 
-const useFetchProducts = (searchQuery: string, filters: Filters = {}, page = 1, limit = 10) => {
+const useFetchProducts = (searchQuery: string, filters: Filters = {}, page = 1, limit = 10, enabled = true) => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -136,13 +136,23 @@ const useFetchProducts = (searchQuery: string, filters: Filters = {}, page = 1, 
     // Increment request ID to track latest request
     const requestId = ++latestRequestRef.current;
 
+    if (!enabled) {
+      setProducts([]);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
     // Debounce: 500ms delay for better UX while typing
     const timer = setTimeout(() => {
       fetchProducts(requestId);
     }, 500);
 
-    return () => clearTimeout(timer);
-  }, [searchQuery, JSON.stringify(filters), page, limit, refetchTrigger]);
+    return () => {
+      clearTimeout(timer);
+      ++latestRequestRef.current;
+    };
+  }, [searchQuery, JSON.stringify(filters), page, limit, refetchTrigger, enabled]);
 
   return { products, loading, error, pagination, refetch };
 };

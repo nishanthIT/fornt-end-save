@@ -6,6 +6,7 @@ export interface PermissionOption {
 export const COMPANY_PERMISSION_OPTIONS: PermissionOption[] = [
   { value: "catalog.read", label: "View catalog" },
   { value: "catalog.write", label: "Edit catalog" },
+  { value: "new_products.manage", label: "Manage New Products" },
   { value: "shops.manage", label: "Manage wholesale shops & prices" },
   { value: "list_items.manage", label: "Items in user lists" },
   { value: "price_reports.review", label: "Review price corrections" },
