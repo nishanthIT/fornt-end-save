@@ -7,14 +7,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { apiFetch } from '@/utils/apiFetch';
-import { API_CONFIG } from '@/config/api';
+import { supplierRequest as request, SupplierRequestError, type SupplierRecovery } from '@/utils/supplierScrapingApi';
+import { SupplierAccountDialog } from '@/components/SupplierAccountDialog';
 
 type Progress = { total?:number|null;success?:number;failed?:number;processed?:number;unavailable?:number;page?:number;percent?:number|null;etaSeconds?:number|null;synced?:number };
 type SyncStatus = 'IDLE'|'RUNNING'|'FAILED'|'COMPLETED';
 type ReviewFilter = 'ALL'|'BLOCKED';
 type Job = { id:string;supplier:string;status:string;progress:Progress;syncStatus?:SyncStatus;syncError?:string;stagedCount?:number;unreviewedCount?:number;error?:string;cachePublicationPending?:boolean;updatedAt:string };
-type Supplier = { key:string;name:string;available:boolean;prerequisite:string;latestJob:Job|null;lastSuccessfulScrape:string|null };
+type Supplier = { key:string;name:string;available:boolean;prerequisite:string;recovery?:SupplierRecovery;latestJob:Job|null;lastSuccessfulScrape:string|null };
 type Log = { id:string;message:string;createdAt:string;level:string };
 type Row = {id:string;title:string;barcode:string;caseBarcode?:string|null;packLabel:string;regularPrice:string|null;promotionPrice:string|null;effectivePrice:string|null;previousPrice:number|null;change:string;status:string;reasons:string[];promotionText:string|null;operation?:string;createProduct?:boolean;createPackaging?:boolean};
 type Review = { rows:Row[];total:number;page:number;summary:Record<string,number>;reviewToken:string|null;pendingCount?:number;preparedAt?:string;syncStatus?:SyncStatus };
@@ -29,14 +29,11 @@ const isSyncing=(job:Job|null)=>job?.syncStatus==='RUNNING'||job?.status==='SYNC
 const operationLabel=(operation?:string)=>({CREATE_PRODUCT:'Add new product',CREATE_ASSOCIATION:'Add supplier product',CREATE_TIER:'Add quantity price',UPDATE_TIER:'Update quantity price'}[operation||'']);
 const money=(v:string|number|null)=>v==null?'Unknown':new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(Number(v));
 const startingMessage=(supplier:Supplier)=>supplier.key==='DHAMECHA'?'Starting Dhamecha. The saved device may take up to a minute to connect…':supplier.key==='COSTCUTTER'?'Checking ActiveHub login and catalogue access. This can take a minute…':'Checking Bestway login and account prices. This can take a minute…';
-async function request<T>(url:string,body?:unknown,signal?:AbortSignal):Promise<T>{
-  const response=await apiFetch(`${API_CONFIG.BASE_URL}/admin/supplier-scraping${url}`,body===undefined?{signal}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||'Supplier request failed.');return data;
-}
 export default function SupplierScraping(){
+  const [accountSupplier,setAccountSupplier]=useState<Supplier|null>(null),[accountNotice,setAccountNotice]=useState<string|null>(null);
   const [suppliers,setSuppliers]=useState<Supplier[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState<string|null>(null);
   const [selected,setSelected]=useState<Job|null>(null),[logs,setLogs]=useState<Log[]>([]),[review,setReview]=useState<Review|null>(null),[confirm,setConfirm]=useState<Confirmation|null>(null),[loading,setLoading]=useState(true);
-  const [actionError,setActionError]=useState<{supplier:string;message:string}|null>(null),[reviewError,setReviewError]=useState('');
+  const [actionError,setActionError]=useState<{supplier:string;message:string;recovery?:SupplierRecovery}|null>(null),[reviewError,setReviewError]=useState('');
   const [starting,setStarting]=useState<string|null>(null),[reviewLoading,setReviewLoading]=useState(false),[reviewFilter,setReviewFilter]=useState<ReviewFilter>('ALL');
   const [editingId,setEditingId]=useState<string|null>(null),[record,setRecord]=useState<RecordDetail|null>(null),[draft,setDraft]=useState<RecordDraft|null>(null),[recordError,setRecordError]=useState(''),[recordBusy,setRecordBusy]=useState(false),[recordNotice,setRecordNotice]=useState('');
   const reviewFilterRef=useRef<ReviewFilter>('ALL');
@@ -66,7 +63,7 @@ export default function SupplierScraping(){
   },[editingId,selected?.id,selected?.syncStatus]);
   const act=async(key:string,action:()=>Promise<unknown>)=>{
     setBusy(key);setError('');setReviewError('');setActionError(null);
-    try{await action();await refresh();}catch(e){if(suppliers.some(s=>s.key===key))setActionError({supplier:key,message:(e as Error).message});else if(selectedId.current)setReviewError((e as Error).message);else setError((e as Error).message);}finally{setBusy(null);}
+    try{await action();await refresh();}catch(e){if(suppliers.some(s=>s.key===key))setActionError({supplier:key,message:(e as Error).message,recovery:(e as SupplierRequestError).recovery});else if(selectedId.current)setReviewError((e as Error).message);else setError((e as Error).message);}finally{setBusy(null);}
   };
   const closeRecord=()=>{recordRequest.current++;setEditingId(null);setRecord(null);setDraft(null);setRecordError('');setRecordNotice('');setRecordBusy(false);};
   const open=async(job:Job)=>{reviewFilterRef.current='ALL';setReviewFilter('ALL');selectedId.current=job.id;observedSync.current={id:job.id,status:job.syncStatus};setSelected(job);setReview(null);setReviewError('');setLogs([]);setConfirm(null);closeRecord();await loadReview(job.id,1);};
@@ -98,7 +95,7 @@ export default function SupplierScraping(){
       const data=await request<{job:Job}>('/jobs',{supplier:s.key});
       setSuppliers(current=>current.map(supplier=>supplier.key===s.key?{...supplier,latestJob:data.job}:supplier));
       await open(data.job);
-    }catch(e){setActionError({supplier:s.key,message:(e as Error).message});}
+    }catch(e){setActionError({supplier:s.key,message:(e as Error).message,recovery:(e as SupplierRequestError).recovery});}
     finally{await refresh();setBusy(null);setStarting(null);}
   };
   const syncing=isSyncing(selected),pending=selected?.unreviewedCount??review?.pendingCount??0;
@@ -108,18 +105,21 @@ export default function SupplierScraping(){
     {error&&<Alert variant="destructive" role="alert"><AlertDescription>{error}</AlertDescription></Alert>}
     {loading&&<p role="status">Loading supplier jobs…</p>}
     <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">{suppliers.map(s=>{
-      const job=s.latestJob,status=job?.status||'READY',running=active.includes(status),paused=resumable.includes(status),merging=isSyncing(job);
-      return <Card key={s.key}><CardHeader><div className="flex justify-between gap-3"><CardTitle>{s.name}</CardTitle><Badge variant={status==='FAILED'?'destructive':'secondary'}>{status.replace(/_/g,' ')}</Badge></div></CardHeader><CardContent className="space-y-5">
+      const job=s.latestJob,status=job?.status||(s.available?'READY':'SETUP_REQUIRED'),running=active.includes(status),paused=resumable.includes(status),merging=isSyncing(job);
+      return <Card key={s.key}><CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><CardTitle className="min-w-0 break-words">{s.name}</CardTitle><Badge className="shrink-0 self-start" variant={status==='FAILED'?'destructive':'secondary'}>{status.replace(/_/g,' ')}</Badge></div></CardHeader><CardContent className="space-y-5">
         <p id={`supplier-${s.key}-readiness`} role="status" className="text-sm text-muted-foreground">{starting===s.key?startingMessage(s):s.prerequisite}</p>
         {s.key==='COSTCUTTER'&&<p className="text-sm text-muted-foreground">Discovers the website catalogue, including products that are not yet in your database.</p>}
-        {actionError?.supplier===s.key&&<Alert variant="destructive" role="alert"><AlertDescription>{actionError.message}</AlertDescription></Alert>}
-        {paused&&<p className="text-sm">Use Resume to continue this job, or Stop before starting a new scrape.</p>}
-        <div className="grid grid-cols-3 gap-3 text-sm"><div><div className="text-muted-foreground">Collected</div><strong className="text-xl">{job?.progress.success??0}</strong></div><div><div className="text-muted-foreground">Failed</div><strong className="text-xl">{job?.progress.failed??0}</strong></div><div><div className="text-muted-foreground">Total</div><strong className="text-xl">{job?.progress.total??'Discovering'}</strong></div></div>
+        {actionError?.supplier===s.key&&<Alert variant="destructive" role="alert"><AlertDescription>{actionError.message}{actionError.recovery&&<span className="block mt-2">{actionError.recovery.action}</span>}</AlertDescription></Alert>}
+        {!s.available&&s.recovery&&actionError?.supplier!==s.key&&<div className="text-sm space-y-1"><p>{s.recovery.action}</p><p className="text-xs text-muted-foreground">Error code: {s.recovery.code}</p></div>}
+        {accountNotice===s.key&&<p role="status" className="text-sm">Account details saved and collection queued. Progress will refresh automatically.</p>}
+        {paused&&<p className="text-sm">{s.available?'Use Resume to continue this job, or Stop before starting a new scrape.':'Resolve the issue above, then use Resume. Collected results and the checkpoint are retained.'}</p>}
+        <div className="grid grid-cols-3 gap-3 text-sm"><div><div className="text-muted-foreground">Collected</div><strong className="text-xl">{job?.progress.success??0}</strong></div><div><div className="text-muted-foreground">Failed</div><strong className="text-xl">{job?.progress.failed??0}</strong></div><div><div className="text-muted-foreground">Total</div><strong className={job?.progress.total==null?"text-sm":"text-xl"}>{job?.progress.total??'Discovering'}</strong></div></div>
         {job?.progress.percent!=null&&<div><progress className="w-full" max={100} value={job.progress.percent}/><p className="text-xs text-muted-foreground">{job.progress.percent}% processed</p></div>}
         <div className="text-xs text-muted-foreground space-y-1"><p>Page / batch: {job?.progress.page??'—'} · ETA: {job?.progress.etaSeconds!=null?`${Math.ceil(job.progress.etaSeconds/60)} minutes`:'Not yet available'}</p><p>Last complete scrape: {s.lastSuccessfulScrape?new Date(s.lastSuccessfulScrape).toLocaleString():'No completed scrape'}</p>{job&&<p>{job.progress.synced??0} synchronized{merging?' · Synchronization in progress':''}</p>}</div>
-        {job?.error&&<p role="alert" className="text-sm text-destructive">{job.error}</p>}
+        {job?.error&&<p role="alert" className="text-sm text-destructive">Last job: {job.error}</p>}
         {job?.syncError&&<p role="alert" className="text-sm text-destructive">{job.syncError}</p>}
         <div className="flex flex-wrap gap-2">
+          {['BESTWAY','COSTCUTTER'].includes(s.key)&&<Button variant="outline" disabled={!!busy||running||merging} aria-label={`Account details for ${s.name}`} onClick={()=>{setAccountNotice(null);setAccountSupplier(s);}}>Account details</Button>}
           <Button disabled={!!busy||running||paused||merging} aria-describedby={`supplier-${s.key}-readiness`} aria-busy={starting===s.key} onClick={()=>void startSupplier(s)}><Play className="mr-2 h-4 w-4"/>{starting===s.key?'Starting…':'Start'}</Button>
           <Button variant="outline" disabled={!!busy||!job||!['QUEUED','RUNNING'].includes(status)} onClick={()=>void act(s.key,()=>request(`/jobs/${job!.id}/pause`,{}))}><Pause className="mr-2 h-4 w-4"/>Pause</Button>
           <Button variant="outline" disabled={!!busy||!job||!paused} onClick={()=>void act(s.key,()=>request(`/jobs/${job!.id}/resume`,{}))}>Resume</Button>
@@ -129,6 +129,7 @@ export default function SupplierScraping(){
       </CardContent></Card>;
     })}</div>
     <p className="text-sm text-muted-foreground">Bestway uses its displayed wholesale price; an unavailable original price stays unknown. Unit and case prices remain separate. Scraping does not change customer prices until you confirm synchronization.</p>
+    {accountSupplier&&<SupplierAccountDialog key={accountSupplier.key} supplier={accountSupplier} onClose={()=>{setAccountSupplier(null);void refresh();}} onSaved={()=>{setAccountNotice(accountSupplier.key);setActionError(null);setAccountSupplier(null);void refresh();}}/>}
     <Dialog open={!!selected} onOpenChange={value=>{if(!value)close();}}><DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{suppliers.find(s=>s.key===selected?.supplier)?.name} · {selected?.status.replace(/_/g,' ')}</DialogTitle><DialogDescription>Valid new ActiveHub products, case configurations and quantity prices are added automatically when synchronized. Click a product to inspect a mismatch, correct its details or synchronize that product individually.</DialogDescription></DialogHeader>
       {reviewError&&<Alert variant="destructive" role="alert"><AlertDescription>{reviewError}</AlertDescription></Alert>}
       {selected?.error&&<Alert variant="destructive"><AlertDescription>{selected.error}</AlertDescription></Alert>}
